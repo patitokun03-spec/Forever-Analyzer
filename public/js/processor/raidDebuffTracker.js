@@ -32,7 +32,7 @@ export const TRACKED_BOSS_DEBUFFS = [
     },
     {
         name: "Curse of the Elements",
-        ids: [1490, 11721, 11722],
+        ids: [1490, 11721, 11722, 1311680],
         icon: "spell_shadow_chilltouch",
         category: "Spell Vulnerability",
         color: "#9b59b6"
@@ -64,6 +64,13 @@ export const TRACKED_BOSS_DEBUFFS = [
         icon: "spell_holy_holysmite",
         category: "Paladin Judgements",
         color: "#f39c12"
+    },
+    {
+        name: "Judgement of Fury",
+        ids: [20232],
+        icon: "spell_holy_retributionaura",
+        category: "Paladin Judgements",
+        color: "#e67e22"
     },
     {
         name: "Demoralizing Shout",
@@ -127,6 +134,69 @@ export const TRACKED_BOSS_DEBUFFS = [
         icon: "inv_axe_12",
         category: "Armor Reduction",
         color: "#e67e22"
+    },
+    {
+        name: "Gift of Arthas",
+        ids: [11374],
+        icon: "spell_nature_nullifydisease",
+        category: "Mitigation",
+        color: "#9b59b6"
+    },
+    {
+        name: "Vindication",
+        ids: [440667],
+        icon: "spell_holy_vindication",
+        category: "Mitigation",
+        color: "#f39c12"
+    },
+    {
+        name: "Shadow Vulnerability",
+        ids: [17794, 17797, 17798, 17799, 17800],
+        icon: "spell_shadow_shadowbolt",
+        category: "Spell Vulnerability",
+        color: "#8e44ad"
+    },
+    {
+        name: "Hemorrhage",
+        ids: [16511],
+        icon: "spell_shadow_lifedrain",
+        category: "Physical Amplification",
+        color: "#c0392b"
+    },
+    {
+        name: "Hunter's Mark",
+        ids: [1130, 14323, 14324, 14325],
+        icon: "ability_hunter_snipershot",
+        category: "Physical Amplification",
+        color: "#e67e22"
+    },
+    {
+        name: "Insect Swarm",
+        ids: [5570, 24974, 24975, 24976, 24977],
+        icon: "spell_nature_insectswarm",
+        category: "Mitigation",
+        color: "#27ae60"
+    },
+    {
+        name: "Scorpid Sting",
+        ids: [3043, 14275, 14276, 14277],
+        icon: "ability_hunter_criticalshot",
+        category: "Mitigation",
+        color: "#27ae60"
+    },
+    {
+        name: "Curse of Weakness",
+        ids: [702, 1108, 6205, 7646, 11707, 11708],
+        icon: "spell_shadow_curseofmannoroth",
+        category: "Mitigation",
+        color: "#9b59b6"
+    },
+    {
+        name: "Curse of Tongues",
+        ids: [1714, 11719],
+        icon: "spell_shadow_curseoftounges",
+        category: "Mitigation",
+        color: "#8e44ad"
     }
 ];
 
@@ -163,7 +233,7 @@ export const TRACKED_RAID_BUFFS = [
     },
     {
         name: "Leader of the Pack",
-        ids: [17007],
+        ids: [17007, 24932],
         icon: "spell_nature_unyeildingstamina",
         category: "Auras"
     },
@@ -198,9 +268,39 @@ export const TRACKED_RAID_BUFFS = [
         category: "Shaman Totems"
     },
     {
+        name: "Strength of Earth Totem",
+        ids: [8076, 8162, 8163, 10441, 25362],
+        icon: "spell_nature_earthbindtotem",
+        category: "Shaman Totems"
+    },
+    {
+        name: "Mana Spring Totem",
+        ids: [5677, 10491, 10493, 10494, 10497],
+        icon: "spell_nature_manaregentotem",
+        category: "Shaman Totems"
+    },
+    {
+        name: "Devotion Aura",
+        ids: [465, 643, 1032, 10290, 10291, 10292, 10293],
+        icon: "spell_holy_devotionaura",
+        category: "Auras"
+    },
+    {
+        name: "Aspect of the Wild",
+        ids: [20043, 20190],
+        icon: "spell_nature_protectionformnature",
+        category: "Auras"
+    },
+    {
         name: "Power Word: Fortitude",
         ids: [1243, 1244, 1245, 2791, 10937, 10938, 21562, 21564],
         icon: "spell_holy_wordfortitude",
+        category: "Raid Buffs"
+    },
+    {
+        name: "Divine Spirit",
+        ids: [14752, 14818, 14819, 27841, 27681],
+        icon: "spell_holy_divinespirit",
         category: "Raid Buffs"
     },
     {

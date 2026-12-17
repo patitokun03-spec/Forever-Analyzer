@@ -119,38 +119,71 @@ export const TIMELINE_SPELLS = {
     28093: { name: "Eye of Diminution",          icon: "inv_trinket_naxxramas02",  color: "#2ecc71", duration: 20000 },
     28866: { name: "Kiss of the Spider",         icon: "inv_trinket_naxxramas03",  color: "#1abc9c", duration: 15000 },
     23046: { name: "Diamond Flask",              icon: "inv_misc_gem_diamond_01",  color: "#f1c40f", duration: 60000 },
-    18401: { name: "Earthstrike",                icon: "spell_nature_abolishmagic", color: "#e67e22", duration: 20000 },
+    25891: { name: "Earthstrike",                icon: "spell_nature_abolishmagic", color: "#e67e22", duration: 20000 },
     24601: { name: "Ephemeral Power",            icon: "inv_misc_gem_pearl_04",    color: "#9b59b6", duration: 15000 },
     24663: { name: "Restless Strength",          icon: "inv_jewelry_necklace_13",  color: "#e74c3c", duration: 20000 },
     26480: { name: "Badge of the Swarmguard",    icon: "inv_misc_ahnqirajtrinket_04", color: "#e67e22", duration: 30000 },
     24140: { name: "Restrained Essence",         icon: "inv_misc_gem_sapphire_02", color: "#3da5d9", duration: 20000 },
+    1318930: { name: "Draconic Infused Emblem",  icon: "inv_jewelry_talisman_09",  color: "#e67e22", duration: 20000 },
+    1318944: { name: "Blackhand's Breadth",      icon: "inv_misc_armorkit_09",     color: "#e74c3c", duration: 20000 },
+    1287840: { name: "Eye of the Beast",         icon: "inv_jewelry_talisman_08",  color: "#9b59b6", duration: 15000 },
 
     // Class Cooldowns & Externals
-    12292: { name: "Death Wish",          icon: "spell_shadow_deathpact",    color: "#c0392b", duration: 30000 },
+    12328: { name: "Death Wish",          icon: "spell_shadow_deathpact",    color: "#c0392b", duration: 30000 },
     1719:  { name: "Recklessness",        icon: "ability_criticalstrike",         color: "#e74c3c", duration: 15000 },
     871:   { name: "Shield Wall",         icon: "ability_warrior_shieldwall",     color: "#3498db", duration: 10000 },
     12975: { name: "Last Stand",          icon: "spell_holy_ashestoashes",        color: "#2ecc71", duration: 20000 },
-    12328: { name: "Sweeping Strikes",    icon: "ability_rogue_slicedice",        color: "#f39c12", duration: 10000 },
+    12976: { name: "Last Stand",          icon: "spell_holy_ashestoashes",        color: "#2ecc71", duration: 20000 },
+    18499: { name: "Berserker Rage",      icon: "spell_nature_ancestralguardian", color: "#e67e22", duration: 10000 },
+    12292: { name: "Sweeping Strikes",    icon: "ability_rogue_slicedice",        color: "#f39c12", duration: 10000 },
     13750: { name: "Adrenaline Rush",     icon: "spell_shadow_shadowworddominate", color: "#e74c3c", duration: 15000 },
     13877: { name: "Blade Flurry",        icon: "ability_warrior_punishingblow",   color: "#e67e22", duration: 15000 },
     14177: { name: "Cold Blood",          icon: "spell_ice_lament",          color: "#1abc9c", duration: 5000 },
     12042: { name: "Arcane Power",        icon: "spell_nature_lightning",    color: "#2980b9", duration: 15000 },
     12043: { name: "Presence of Mind",    icon: "spell_nature_enchantarmor", color: "#3498db", duration: 5000 },
     11129: { name: "Combustion",          icon: "spell_fire_sealoffire",     color: "#e74c3c", duration: 15000 },
+    28682: { name: "Combustion",          icon: "spell_fire_sealoffire",     color: "#e74c3c", duration: 15000 },
     11958: { name: "Ice Block",           icon: "spell_frost_frost",         color: "#3498db", duration: 10000 },
     12051: { name: "Evocation",           icon: "spell_nature_purge",        color: "#9b59b6", duration: 8000 },
     19574: { name: "Bestial Wrath",       icon: "ability_druid_ferociousbite",     color: "#c0392b", duration: 18000 },
     3045:  { name: "Rapid Fire",          icon: "ability_hunter_runningshot",      color: "#f39c12", duration: 15000 },
+    415407: { name: "Rapid Killing",      icon: "ability_hunter_rapidkilling",     color: "#e67e22", duration: 20000 },
     29166: { name: "Innervate",           icon: "spell_nature_lightning",          color: "#2ecc71", duration: 20000 },
+    22812: { name: "Barkskin",            icon: "spell_nature_stoneclawtotem",     color: "#27ae60", duration: 15000 },
+    22842: { name: "Frenzied Regeneration", icon: "ability_bullrush",              color: "#2ecc71", duration: 10000 },
+    14751: { name: "Inner Focus",         icon: "spell_frost_windwalkon",          color: "#69ccf0", duration: 10000 },
     10060: { name: "Power Infusion",      icon: "spell_holy_powerinfusion",        color: "#f1c40f", duration: 15000 },
     1022:  { name: "Blessing of Protection", icon: "spell_holy_sealofprotection", color: "#f1c40f", duration: 10000 },
     642:   { name: "Divine Shield",       icon: "spell_holy_divineintervention",  color: "#f1c40f", duration: 12000 },
+    1020:  { name: "Divine Shield",       icon: "spell_holy_divineintervention",  color: "#f1c40f", duration: 12000 },
     20216: { name: "Divine Favor",        icon: "spell_holy_heal",                color: "#f1c40f", duration: 5000 },
     17116: { name: "Nature's Swiftness (D)", icon: "spell_nature_ravenform",      color: "#27ae60", duration: 5000 },
     16188: { name: "Nature's Swiftness (S)", icon: "spell_nature_ravenform",      color: "#27ae60", duration: 5000 },
     16166: { name: "Elemental Mastery",   icon: "spell_nature_wispheal",          color: "#f39c12", duration: 5000 },
     16190: { name: "Mana Tide Totem",     icon: "spell_frost_summonwaterelemental", color: "#3da5d9", duration: 12000 },
+    1325256: { name: "Mana Tide Totem",   icon: "spell_frost_summonwaterelemental", color: "#3da5d9", duration: 12000 },
     2825:  { name: "Bloodlust",           icon: "spell_nature_bloodlust",          color: "#c0392b", duration: 40000 },
+    425336: { name: "Rage of the Farseer", icon: "spell_nature_bloodlust",         color: "#c0392b", duration: 25000 },
+
+    // Racials
+    20572: { name: "Blood Fury",          icon: "racial_orc_berserkerstrength",    color: "#e74c3c", duration: 15000 },
+    20554: { name: "Berserking",          icon: "racial_troll_berserk",            color: "#e67e22", duration: 10000 },
+    20594: { name: "Stoneform",           icon: "spell_shadow_unholystrength",     color: "#95a5a6", duration: 8000 },
+    7744:  { name: "Will of the Forsaken", icon: "spell_shadow_raisedead",         color: "#8e44ad", duration: 5000 },
+
+    // Combat Potions
+    1251931: { name: "Superior Spellblasting Potion", icon: "inv_misc_potiona2",   color: "#9b59b6", duration: 30000 },
+    1251932: { name: "Major Spellblasting Potion", icon: "inv_potione_4",          color: "#9b59b6", duration: 30000 },
+    1251938: { name: "Superior Frenzy Potion", icon: "inv_misc_potiona6",          color: "#e67e22", duration: 30000 },
+    1251940: { name: "Major Frenzy Potion", icon: "inv_potione_6",                 color: "#e67e22", duration: 30000 },
+    1251946: { name: "Greater Mender's Potion", icon: "inv_potionf_3",             color: "#2ecc71", duration: 30000 },
+    1251947: { name: "Superior Mender's Potion", icon: "inv_misc_potiona3",        color: "#2ecc71", duration: 30000 },
+    1251948: { name: "Major Mender's Potion", icon: "inv_potione_2",               color: "#2ecc71", duration: 30000 },
+    1252559: { name: "Potion of Beast Slaying", icon: "inv_alchemy_80_potion02yellow", color: "#f39c12", duration: 300000 },
+    1252558: { name: "Potion of Elemental Purging", icon: "inv_alchemy_80_potion02blue", color: "#3498db", duration: 300000 },
+    3169:  { name: "Limited Invulnerability Potion", icon: "spell_holy_divineintervention", color: "#f1c40f", duration: 6000 },
+    6615:  { name: "Free Action Potion",  icon: "inv_potion_04",                   color: "#3498db", duration: 30000 },
+    17540: { name: "Greater Stoneshield Potion", icon: "inv_potion_69",            color: "#95a5a6", duration: 120000 },
 };
 
 // ═══════════════════════════════════════════════════════════════════════════
@@ -168,6 +201,7 @@ export const CLASS_ABILITY_TRACKING = {
             { ids: [5308, 20658, 20660, 20661, 20662], name: "Execute" },
             { ids: [1464, 8820, 11604, 11605, 1240193], name: "Slam" },
             { ids: [1715, 7372, 7373], name: "Hamstring" },
+            { ids: [1329555], name: "Reckless Swings" },
         ],
         debuffs: [
             { ids: [6673, 5242, 6192, 11549, 11550, 11551, 25289], name: "Battle Shout", isBuff: true, duration: 120000, color: "#f5c542" },
@@ -180,6 +214,7 @@ export const CLASS_ABILITY_TRACKING = {
             { ids: [78, 284, 285, 1608, 11564, 11565, 11566, 11567, 25286], name: "Heroic Strike" },
             { ids: [845, 7369, 11608, 11609, 20569], name: "Cleave" },
             { ids: [12294, 21551, 21552, 21553], name: "Mortal Strike" },
+            { ids: [1310222], name: "Spearing Strike" },
             { ids: [1680], name: "Whirlwind" },
             { ids: [7384, 7887, 11584, 11585], name: "Overpower" },
             { ids: [7386, 7405, 8380, 11596, 11597, 25225], name: "Sunder Armor" },
@@ -199,8 +234,10 @@ export const CLASS_ABILITY_TRACKING = {
             { ids: [7386, 7405, 8380, 11596, 11597, 25225], name: "Sunder Armor" },
             { ids: [78, 284, 285, 1608, 11564, 11565, 11566, 11567, 25286], name: "Heroic Strike" },
             { ids: [23922, 23923, 23924, 23925], name: "Shield Slam" },
+            { ids: [2565], name: "Shield Block" },
             { ids: [6572, 6574, 7379, 11600, 11601, 25288], name: "Revenge" },
             { ids: [845, 7369, 11608, 11609, 20569], name: "Cleave" },
+            { ids: [6343, 8198, 8204, 8205, 11580, 11581], name: "Thunder Clap" },
             { ids: [355], name: "Taunt" },
             { ids: [694, 7400, 7402, 20559, 20560], name: "Mocking Blow" },
             { ids: [25275], name: "Intervene" },
@@ -217,7 +254,10 @@ export const CLASS_ABILITY_TRACKING = {
             { ids: [19750, 19939, 19940, 19941, 19942, 19943], name: "Flash of Light" },
             { ids: [635, 639, 647, 1026, 1042, 3472, 10328, 10329, 25292], name: "Holy Light" },
             { ids: [20473, 20929, 20930], name: "Holy Shock" },
-            { ids: [679, 678, 1866, 1211818, 1211819, 1211820], name: "Holy Strike" },
+            { ids: [679, 678, 1866, 10332, 10333, 1211818, 1211819, 1211820], name: "Holy Strike" },
+            { ids: [1328548], name: "Oath of Light" },
+            { ids: [1311595], name: "Light's Vigil" },
+            { ids: [4987], name: "Cleanse" },
             { ids: [20271], name: "Judgement" },
         ],
         debuffs: [
@@ -227,24 +267,27 @@ export const CLASS_ABILITY_TRACKING = {
     },
     "Paladin-Protection": {
         casts: [
-            { ids: [20925, 20927, 20928], name: "Holy Shield" },
+            { ids: [20925, 20927, 20928, 1239570], name: "Holy Shield" },
             { ids: [2657, 20116, 20922, 20923, 20924], name: "Consecration" },
-            { ids: [679, 678, 1866, 1211818, 1211819, 1211820], name: "Holy Strike" },
-            { ids: [1311649, 1311656], name: "Seal of Fury" },
+            { ids: [679, 678, 1866, 10332, 10333, 1211818, 1211819, 1211820], name: "Holy Strike" },
+            { ids: [20423, 1311649, 1311656], name: "Seal of Fury" },
             { ids: [1214135], name: "Hand of Reckoning" },
             { ids: [20271], name: "Judgement" },
             { ids: [879, 5614, 5615, 10312, 10313, 10314], name: "Exorcism" },
+            { ids: [4987], name: "Cleanse" },
         ],
         debuffs: [
+            { ids: [20232], name: "Judgement of Fury", duration: 10000, color: "#e67e22" },
             { ids: [20185, 20344, 20345, 20346], name: "Judgement of Light", duration: 10000, color: "#f1c40f" },
             { ids: [20186, 20354, 20355], name: "Judgement of Wisdom", duration: 10000, color: "#3da5d9" },
         ]
     },
     "Paladin-Retribution": {
         casts: [
-            { ids: [679, 678, 1866, 1211818, 1211819, 1211820], name: "Holy Strike" },
+            { ids: [679, 678, 1866, 10332, 10333, 1211818, 1211819, 1211820], name: "Holy Strike" },
             { ids: [1279886], name: "Crusader Strike" },
             { ids: [20271], name: "Judgement" },
+            { ids: [20375, 20915, 20918, 20919, 20920, 20424], name: "Seal of Command" },
             { ids: [2657, 20116, 20922, 20923, 20924], name: "Consecration" },
             { ids: [879, 5614, 5615, 10312, 10313, 10314], name: "Exorcism" },
             { ids: [24275, 24274, 24239], name: "Hammer of Wrath" },
@@ -257,8 +300,11 @@ export const CLASS_ABILITY_TRACKING = {
     "Hunter-BeastMastery": {
         casts: [
             { ids: [75], name: "Auto Shot" },
+            { ids: [19434, 20900, 20901, 20902, 20903, 20904], name: "Aimed Shot" },
             { ids: [3044, 14281, 14282, 14283, 14284, 14285, 14286, 14287], name: "Arcane Shot" },
             { ids: [2643, 14288, 14289, 14290, 25294], name: "Multi-Shot" },
+            { ids: [1978, 13549, 13550, 13551, 13552, 13553, 13554, 13555, 25295], name: "Serpent Sting" },
+            { ids: [1293527], name: "Summon Hawk" },
             { ids: [19801], name: "Tranquilizing Shot" },
         ],
         debuffs: [
@@ -270,8 +316,10 @@ export const CLASS_ABILITY_TRACKING = {
         casts: [
             { ids: [75], name: "Auto Shot" },
             { ids: [19434, 20900, 20901, 20902, 20903, 20904], name: "Aimed Shot" },
+            { ids: [1310687, 1310786], name: "Sniper Shot" },
             { ids: [2643, 14288, 14289, 14290, 25294], name: "Multi-Shot" },
             { ids: [3044, 14281, 14282, 14283, 14284, 14285, 14286, 14287], name: "Arcane Shot" },
+            { ids: [1978, 13549, 13550, 13551, 13552, 13553, 13554, 13555, 25295], name: "Serpent Sting" },
             { ids: [19801], name: "Tranquilizing Shot" },
         ],
         debuffs: [
@@ -284,8 +332,11 @@ export const CLASS_ABILITY_TRACKING = {
             { ids: [75], name: "Auto Shot" },
             { ids: [2643, 14288, 14289, 14290, 25294], name: "Multi-Shot" },
             { ids: [3044, 14281, 14282, 14283, 14284, 14285, 14286, 14287], name: "Arcane Shot" },
-            { ids: [2973, 14267, 14268], name: "Raptor Strike" },
-            { ids: [1495, 14269, 14270], name: "Mongoose Bite" },
+            { ids: [1978, 13549, 13550, 13551, 13552, 13553, 13554, 13555, 25295], name: "Serpent Sting" },
+            { ids: [2973, 14266, 14267, 14268], name: "Raptor Strike" },
+            { ids: [1495, 14269, 14270, 14271], name: "Mongoose Bite" },
+            { ids: [1317257], name: "Strider Kick" },
+            { ids: [1293527], name: "Summon Hawk" },
             { ids: [1218219], name: "Carve" },
             { ids: [1218221], name: "Lacerate" },
             { ids: [19801], name: "Tranquilizing Shot" },
@@ -298,6 +349,7 @@ export const CLASS_ABILITY_TRACKING = {
     "Rogue-Combat": {
         casts: [
             { ids: [1752, 1757, 1758, 1759, 1760, 8621, 11293, 11294], name: "Sinister Strike" },
+            { ids: [1329549], name: "Shank" },
             { ids: [2098, 6760, 6761, 6762, 8623, 8624, 11299, 11300, 31016], name: "Eviscerate" },
             { ids: [5171, 6774], name: "Slice and Dice" },
             { ids: [1966, 6768, 8637, 11303, 25302], name: "Feint" },
@@ -312,6 +364,7 @@ export const CLASS_ABILITY_TRACKING = {
         casts: [
             { ids: [53, 2589, 2590, 2591, 8721, 11279, 11280, 11281, 25300], name: "Backstab" },
             { ids: [1752, 1757, 1758, 1759, 1760, 8621, 11293, 11294], name: "Sinister Strike" },
+            { ids: [1329549], name: "Shank" },
             { ids: [2098, 6760, 6761, 6762, 8623, 8624, 11299, 11300, 31016], name: "Eviscerate" },
             { ids: [5171, 6774], name: "Slice and Dice" },
         ],
@@ -323,46 +376,62 @@ export const CLASS_ABILITY_TRACKING = {
     },
     "Rogue-Subtlety": {
         casts: [
+            { ids: [16511], name: "Hemorrhage" },
+            { ids: [1329549], name: "Shank" },
+            { ids: [1325757, 1325758], name: "Death Mark" },
             { ids: [53, 2589, 2590, 2591, 8721, 11279, 11280, 11281, 25300], name: "Backstab" },
             { ids: [1752, 1757, 1758, 1759, 1760, 8621, 11293, 11294], name: "Sinister Strike" },
             { ids: [2098, 6760, 6761, 6762, 8623, 8624, 11299, 11300, 31016], name: "Eviscerate" },
             { ids: [5171, 6774], name: "Slice and Dice" },
             { ids: [8676, 8724, 8725, 11267, 11268, 11269], name: "Ambush" },
             { ids: [703, 8631, 8632, 8633, 11289, 11290], name: "Garrote" },
+            { ids: [14278, 1329326], name: "Ghostly Strike" },
         ],
         debuffs: [
             { ids: [5171, 6774], name: "Slice and Dice", isBuff: true, duration: 30000, color: "#f1c40f" },
+            { ids: [1325757, 1325758], name: "Death Mark", duration: 15000, color: "#9b59b6" },
+            { ids: [16511], name: "Hemorrhage", duration: 15000, color: "#8e44ad" },
             { ids: [1943, 8639, 8640, 11273, 11274, 11275], name: "Rupture", duration: 16000, color: "#e74c3c" },
+            { ids: [703, 8631, 8632, 8633, 11289, 11290], name: "Garrote", duration: 18000, color: "#c0392b" },
         ]
     },
     "Priest-Shadow": {
         casts: [
             { ids: [15407, 17311, 17312, 17313, 17314, 18807], name: "Mind Flay" },
             { ids: [8092, 8102, 8103, 8104, 8105, 8106, 10945, 10946, 10947], name: "Mind Blast" },
+            { ids: [1309636], name: "Shadow Word: Death" },
             { ids: [1277324], name: "Dark Sacrifice" },
             { ids: [1277331], name: "Chastise" },
         ],
         debuffs: [
             { ids: [589, 594, 970, 992, 2767, 10892, 10893, 10894], name: "Shadow Word: Pain", duration: 18000, color: "#8e44ad" },
+            { ids: [15257, 15258, 15331, 15332, 15333, 15334], name: "Shadow Weaving", duration: 15000, color: "#9b59b6" },
             { ids: [15286], name: "Vampiric Embrace", duration: 60000, color: "#c0392b" },
             { ids: [2944, 19276, 19277, 19278, 19279, 19280], name: "Devouring Plague", duration: 24000, color: "#8e44ad" },
         ]
     },
     "Priest-Holy": {
         casts: [
+            { ids: [139, 6074, 6075, 6076, 6077, 6078, 10927, 10928, 10929, 25315], name: "Renew" },
+            { ids: [1240827], name: "Prayer of Mending" },
             { ids: [2061, 9472, 9473, 9474, 10915, 10916, 10917], name: "Flash Heal" },
+            { ids: [2050, 2054, 2055, 6063, 6064], name: "Heal" },
             { ids: [2060, 10963, 10964, 10965, 25314], name: "Greater Heal" },
             { ids: [596, 996, 10960, 10961, 25316], name: "Prayer of Healing" },
-            { ids: [139, 6074, 6075, 6076, 6077, 6078, 10927, 10928, 10929, 25315], name: "Renew" },
+            { ids: [17, 592, 600, 3747, 6065, 6066, 10898, 10899, 10900, 10901], name: "Power Word: Shield" },
+            { ids: [527, 988], name: "Dispel Magic" },
         ],
         debuffs: []
     },
     "Priest-Discipline": {
         casts: [
+            { ids: [1240827], name: "Prayer of Mending" },
             { ids: [2061, 9472, 9473, 9474, 10915, 10916, 10917], name: "Flash Heal" },
+            { ids: [2050, 2054, 2055, 6063, 6064], name: "Heal" },
             { ids: [2060, 10963, 10964, 10965, 25314], name: "Greater Heal" },
             { ids: [17, 592, 600, 3747, 6065, 6066, 10898, 10899, 10900, 10901], name: "Power Word: Shield" },
             { ids: [139, 6074, 6075, 6076, 6077, 6078, 10927, 10928, 10929, 25315], name: "Renew" },
+            { ids: [527, 988], name: "Dispel Magic" },
         ],
         debuffs: []
     },
@@ -372,16 +441,17 @@ export const CLASS_ABILITY_TRACKING = {
             { ids: [2948, 8444, 8445, 8446, 10205, 10206, 10207], name: "Scorch" },
             { ids: [2136, 2137, 2138, 8412, 8413, 10197, 10199], name: "Fire Blast" },
             { ids: [11366, 12505, 12522, 12523, 12524, 12525, 12526, 18809], name: "Pyroblast" },
+            { ids: [5143, 5144, 5145, 8416, 8417, 10211, 10212, 10274], name: "Arcane Missiles" },
         ],
         debuffs: [
             { ids: [22959], name: "Improved Scorch", duration: 30000, color: "#e67e22" },
-            { ids: [12654, 12846, 12847, 12848, 12849], name: "Ignite", duration: 4000, color: "#e74c3c" },
+            { ids: [12654, 12846, 12847, 12848, 12849, 412538], name: "Ignite", duration: 4000, color: "#e74c3c" },
         ]
     },
     "Mage-Frost": {
         casts: [
             { ids: [116, 205, 837, 7322, 8406, 8407, 8408, 10179, 10180, 10181, 25304], name: "Frostbolt" },
-            { ids: [1213895], name: "Ice Lance" },
+            { ids: [1213895, 1240047], name: "Ice Lance" },
             { ids: [120, 8492, 10159, 10160, 10161], name: "Cone of Cold" },
             { ids: [10, 6141, 8427, 10185, 10186, 10187], name: "Blizzard" },
             { ids: [1449, 8437, 8438, 8439, 10201, 10202], name: "Arcane Explosion" },
@@ -392,7 +462,11 @@ export const CLASS_ABILITY_TRACKING = {
     },
     "Mage-Arcane": {
         casts: [
-            { ids: [5143, 5144, 5145, 8416, 8417, 10211, 10212], name: "Arcane Missiles" },
+            { ids: [5143, 5144, 5145, 8416, 8417, 10211, 10212, 10274], name: "Arcane Missiles" },
+            { ids: [1239700], name: "Arcane Blast" },
+            { ids: [1326082], name: "Arcane Wrath" },
+            { ids: [400589], name: "Missile Barrage" },
+            { ids: [2136, 2137, 2138, 8412, 8413, 10197, 10199], name: "Fire Blast" },
             { ids: [1449, 8437, 8438, 8439, 10201, 10202], name: "Arcane Explosion" },
             { ids: [2948, 8444, 8445, 8446, 10205, 10206, 10207], name: "Scorch" },
         ],
@@ -400,7 +474,9 @@ export const CLASS_ABILITY_TRACKING = {
     },
     "Warlock-Affliction": {
         casts: [
+            { ids: [1316697], name: "Wrack" },
             { ids: [686, 695, 705, 1088, 1106, 7641, 11659, 11660, 11661, 25307], name: "Shadow Bolt" },
+            { ids: [18265, 18881], name: "Siphon Life" },
             { ids: [1213158], name: "Unstable Affliction" },
             { ids: [1213182], name: "Seed of Corruption" },
             { ids: [1454, 1455, 1456, 11687, 11688, 11689], name: "Life Tap" },
@@ -410,8 +486,9 @@ export const CLASS_ABILITY_TRACKING = {
         debuffs: [
             { ids: [172, 6222, 6223, 7648, 11671, 11672, 25311], name: "Corruption", duration: 18000, color: "#27ae60" },
             { ids: [980, 1014, 6215, 11711, 11712, 11713], name: "Curse of Agony", duration: 24000, color: "#d35400" },
+            { ids: [18265, 18881], name: "Siphon Life", duration: 30000, color: "#2ecc71" },
             { ids: [1213158], name: "Unstable Affliction", duration: 18000, color: "#e67e22" },
-            { ids: [1490, 11721, 11722], name: "Curse of the Elements", duration: 300000, color: "#9b59b6" },
+            { ids: [1490, 11721, 11722, 1311680], name: "Curse of the Elements", duration: 300000, color: "#9b59b6" },
             { ids: [17862, 17937], name: "Curse of Shadow", duration: 300000, color: "#8e44ad" },
             { ids: [704, 7658, 7659, 11717], name: "Curse of Recklessness", duration: 120000, color: "#e74c3c" },
         ]
@@ -421,6 +498,7 @@ export const CLASS_ABILITY_TRACKING = {
             { ids: [686, 695, 705, 1088, 1106, 7641, 11659, 11660, 11661, 25307], name: "Shadow Bolt" },
             { ids: [1213167], name: "Incinerate" },
             { ids: [5676, 17919, 17920, 17921, 17922, 17923], name: "Searing Pain" },
+            { ids: [6353, 17924], name: "Soul Fire" },
             { ids: [17877, 18867, 18868, 18869, 18870, 18871], name: "Shadowburn" },
             { ids: [17962, 18930, 18931, 18932], name: "Conflagrate" },
             { ids: [1454, 1455, 1456, 11687, 11688, 11689], name: "Life Tap" },
@@ -429,22 +507,26 @@ export const CLASS_ABILITY_TRACKING = {
         debuffs: [
             { ids: [348, 707, 1094, 2941, 11665, 11667, 11668, 25309], name: "Immolate", duration: 15000, color: "#e67e22" },
             { ids: [172, 6222, 6223, 7648, 11671, 11672, 25311], name: "Corruption", duration: 18000, color: "#27ae60" },
-            { ids: [1490, 11721, 11722], name: "Curse of the Elements", duration: 300000, color: "#9b59b6" },
+            { ids: [1490, 11721, 11722, 1311680], name: "Curse of the Elements", duration: 300000, color: "#9b59b6" },
             { ids: [17862, 17937], name: "Curse of Shadow", duration: 300000, color: "#8e44ad" },
             { ids: [704, 7658, 7659, 11717], name: "Curse of Recklessness", duration: 120000, color: "#e74c3c" },
         ]
     },
     "Warlock-Demonology": {
         casts: [
+            { ids: [5676, 17919, 17920, 17921, 17922, 17923], name: "Searing Pain" },
+            { ids: [6353, 17924], name: "Soul Fire" },
             { ids: [686, 695, 705, 1088, 1106, 7641, 11659, 11660, 11661, 25307], name: "Shadow Bolt" },
             { ids: [1454, 1455, 1456, 11687, 11688, 11689], name: "Life Tap" },
             { ids: [689, 699, 709, 7651, 11699, 11700], name: "Drain Life" },
             { ids: [710, 18647], name: "Banish" },
         ],
         debuffs: [
+            { ids: [348, 707, 1094, 2941, 11665, 11667, 11668, 25309], name: "Immolate", duration: 15000, color: "#e67e22" },
             { ids: [172, 6222, 6223, 7648, 11671, 11672, 25311], name: "Corruption", duration: 18000, color: "#27ae60" },
             { ids: [980, 1014, 6215, 11711, 11712, 11713], name: "Curse of Agony", duration: 24000, color: "#d35400" },
-            { ids: [1490, 11721, 11722], name: "Curse of the Elements", duration: 300000, color: "#9b59b6" },
+            { ids: [1293696], name: "Demonic Brand", duration: 15000, color: "#e74c3c" },
+            { ids: [1490, 11721, 11722, 1311680], name: "Curse of the Elements", duration: 300000, color: "#9b59b6" },
             { ids: [17862, 17937], name: "Curse of Shadow", duration: 300000, color: "#8e44ad" },
             { ids: [704, 7658, 7659, 11717], name: "Curse of Recklessness", duration: 120000, color: "#e74c3c" },
         ]
@@ -454,8 +536,10 @@ export const CLASS_ABILITY_TRACKING = {
             { ids: [2912, 8949, 8950, 8951, 9875, 9876, 25298], name: "Starfire" },
             { ids: [5176, 5177, 5178, 5179, 5180, 6780, 8905, 9912], name: "Wrath" },
             { ids: [8921, 8924, 8925, 8926, 8927, 8928, 8929, 9833, 9834, 9835], name: "Moonfire" },
+            { ids: [16914, 17401, 17402], name: "Hurricane" },
         ],
         debuffs: [
+            { ids: [408255], name: "Eclipse", isBuff: true, duration: 15000, color: "#f1c40f" },
             { ids: [770, 778, 9749, 9907], name: "Faerie Fire", duration: 40000, color: "#9b59b6" },
             { ids: [8921, 8924, 8925, 8926, 8927, 8928, 8929, 9833, 9834, 9835], name: "Moonfire", duration: 12000, color: "#2980b9" },
             { ids: [5570, 24974, 24975, 24976, 24977], name: "Insect Swarm", duration: 12000, color: "#27ae60" },
@@ -465,14 +549,18 @@ export const CLASS_ABILITY_TRACKING = {
         casts: [
             { ids: [5221, 6800, 8992, 9829, 9830], name: "Shred" },
             { ids: [1213301, 1213310], name: "Mangle" },
+            { ids: [1235827], name: "Lacerate" },
+            { ids: [1238070], name: "Primal Bite" },
             { ids: [1082, 3029, 5201, 9849, 9850], name: "Claw" },
             { ids: [22568, 22827, 22828, 22829, 31018], name: "Ferocious Bite" },
             { ids: [6807, 6808, 6809, 8972, 9745, 9880, 9881], name: "Maul" },
             { ids: [779, 780, 769, 9754, 9908], name: "Swipe" },
+            { ids: [1322605], name: "Shifting Power" },
             { ids: [5211, 6798, 8983], name: "Bash" },
         ],
         debuffs: [
-            { ids: [16857, 17390, 17391, 17392], name: "Faerie Fire (Feral)", duration: 40000, color: "#9b59b6" },
+            { ids: [1235827], name: "Lacerate", duration: 15000, color: "#e74c3c" },
+            { ids: [770, 778, 9749, 9907, 16857, 17390, 17391, 17392], name: "Faerie Fire (Feral)", duration: 40000, color: "#9b59b6" },
             { ids: [99, 1735, 9490, 9747, 9898], name: "Demoralizing Roar", duration: 30000, color: "#e74c3c" },
             { ids: [1079, 9492, 9493, 9752, 9894, 9896], name: "Rip", duration: 12000, color: "#c0392b" },
             { ids: [1822, 1823, 1824, 9904], name: "Rake", duration: 9000, color: "#d35400" },
@@ -480,12 +568,14 @@ export const CLASS_ABILITY_TRACKING = {
     },
     "Druid-Restoration": {
         casts: [
-            { ids: [5185, 5186, 5187, 5188, 5189, 6778, 8903, 9758, 9888, 9889, 25297], name: "Healing Touch" },
-            { ids: [8936, 8938, 8939, 8940, 8941, 9750, 9856, 9857, 9858], name: "Regrowth" },
             { ids: [774, 1058, 1430, 2090, 2091, 3627, 8910, 9839, 9840, 9841, 25299], name: "Rejuvenation" },
+            { ids: [8936, 8938, 8939, 8940, 8941, 9750, 9856, 9857, 9858], name: "Regrowth" },
+            { ids: [5185, 5186, 5187, 5188, 5189, 6778, 8903, 9758, 9888, 9889, 25297], name: "Healing Touch" },
             { ids: [18562], name: "Swiftmend" },
+            { ids: [408120, 1238215], name: "Wild Growth" },
             { ids: [1213290], name: "Efflorescence" },
             { ids: [740, 8918, 9862, 9863], name: "Tranquility" },
+            { ids: [2893], name: "Abolish Poison" },
         ],
         debuffs: [
             { ids: [770, 778, 9749, 9907], name: "Faerie Fire", duration: 40000, color: "#9b59b6" },
@@ -496,6 +586,7 @@ export const CLASS_ABILITY_TRACKING = {
             { ids: [403, 529, 548, 915, 943, 6041, 10391, 10392, 15207, 15208], name: "Lightning Bolt" },
             { ids: [421, 930, 2860, 10605], name: "Chain Lightning" },
             { ids: [8042, 8044, 8045, 8046, 10412, 10413, 10414], name: "Earth Shock" },
+            { ids: [408345], name: "Fire Nova" },
         ],
         debuffs: [
             { ids: [8050, 8052, 8053, 10447, 10448], name: "Flame Shock", duration: 12000, color: "#e67e22" },
@@ -505,6 +596,9 @@ export const CLASS_ABILITY_TRACKING = {
         casts: [
             { ids: [17364], name: "Stormstrike" },
             { ids: [8042, 8044, 8045, 8046, 10412, 10413, 10414], name: "Earth Shock" },
+            { ids: [403, 529, 548, 915, 943, 6041, 10391, 10392, 15207, 15208], name: "Lightning Bolt" },
+            { ids: [408345], name: "Fire Nova" },
+            { ids: [408501], name: "Maelstrom Ready!" },
         ],
         debuffs: [
             { ids: [8050, 8052, 8053, 10447, 10448], name: "Flame Shock", duration: 12000, color: "#e67e22" },
@@ -515,6 +609,8 @@ export const CLASS_ABILITY_TRACKING = {
             { ids: [1064, 10622, 10623], name: "Chain Heal" },
             { ids: [331, 332, 547, 913, 939, 959, 8005, 10395, 10396, 25357], name: "Healing Wave" },
             { ids: [8004, 8008, 8010, 10466, 10467, 10468], name: "Lesser Healing Wave" },
+            { ids: [1239242, 1239243], name: "Riptide" },
+            { ids: [408510], name: "Water Shield" },
             { ids: [1213870], name: "Earth Shield" },
         ],
         debuffs: []
@@ -531,6 +627,7 @@ const TRINKET_NAMES = new Set([
     "Zandalarian Hero Charm", "Lifegiving Gem", "Styleen's Impeding Scarab",
     "Mark of the Champion", "Scarab Brooch",
     "Loatheb's Reflection", "The Eye of the Dead",
+    "Draconic Infused Emblem", "Eye of the Beast", "Blackhand's Breadth",
 ]);
 
 export function isTrinket(name) {

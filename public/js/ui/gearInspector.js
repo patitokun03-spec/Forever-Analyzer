@@ -59,7 +59,9 @@ export function toggleGearInline(playerName, encounterId, className, specName) {
             let slotId = i + 1;
 
             function isEnchantable(sId) {
-                const validSlots = [1, 3, 5, 7, 8, 9, 10, 15, 16, 17];
+                // Forever allows permanent enchants on Head(1), Neck(2), Shoulder(3), Chest(5),
+                // Legs(7), Feet(8), Wrist(9), Hands(10), Back(15), MainHand(16), OffHand(17)
+                const validSlots = [1, 2, 3, 5, 7, 8, 9, 10, 15, 16, 17];
                 return validSlots.includes(sId);
             }
 
@@ -69,13 +71,8 @@ export function toggleGearInline(playerName, encounterId, className, specName) {
                 needsEnchant = true;
             }
 
-            if (slotId === 17) {
-                const itemName = (item.name || "").toLowerCase();
-                const itemType = (item.type || "").toLowerCase();
-                const itemSubType = (item.subType || "").toLowerCase();
-                if (!itemName.includes("shield") && !itemType.includes("shield") && !itemType.includes("weapon") && !itemSubType.includes("shield")) {
-                    needsEnchant = false;
-                }
+            if (slotId === 18 && className === 'Hunter') {
+                needsEnchant = true;
             }
 
             if (needsEnchant && (typeof permEnchant === 'undefined' || !permEnchant || permEnchant === 0)) {
@@ -83,8 +80,11 @@ export function toggleGearInline(playerName, encounterId, className, specName) {
             } else if (rawEnchant && rawEnchant !== 0) {
                 wowheadParams += `&ench=${rawEnchant}`;
                 let color = "#ff5252";
-                if (typeof OPTIMAL_ENCHANTS !== 'undefined' && OPTIMAL_ENCHANTS[specName]) {
-                    const enchData = OPTIMAL_ENCHANTS[specName];
+                const specKey = specName && OPTIMAL_ENCHANTS[specName]
+                    ? specName
+                    : (specName ? specName.replace(/\s+/g, '') : '');
+                if (typeof OPTIMAL_ENCHANTS !== 'undefined' && specKey && OPTIMAL_ENCHANTS[specKey]) {
+                    const enchData = OPTIMAL_ENCHANTS[specKey];
                     if (enchData.best && enchData.best.includes(rawEnchant)) {
                         color = "#4caf50";
                     } else if (enchData.alt && enchData.alt.includes(rawEnchant)) {

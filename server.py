@@ -3,13 +3,15 @@
 # Compatible with Windows and executable with standard library (sqlite3 + urllib + http.server)
 
 import os
+import re
 import sys
 import json
 import time
 import sqlite3
+import threading
 import urllib.request
 import urllib.parse
-from http.server import HTTPServer, SimpleHTTPRequestHandler
+from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
 
 PORT = int(os.environ.get("PORT", 3000))
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
@@ -63,20 +65,24 @@ def get_wcl_filter_spell_ids():
     # Special IDs for resurrections, explosives, and fixed combat mechanics (Classic 60 & Forever)
     special_ids = [
         # Resurrections & Externals
-        20608, 20707, 20739, 20742, 20747, 20748, 20749, 20750, 20758,
+        20608, 20707, 20739, 20742, 20747, 20748, 20749, 20750, 20758, 20762, 20765,
         20484, 21849, 21850,
-        # Classic 60 Engineering Explosives
+        # Classic 60 & Forever Engineering Explosives
         13241,  # Goblin Sapper Charge
         13240,  # Goblin Sapper Charge (Cast)
         10646,  # Goblin Sapper Charge (Item)
         23063,  # Dense Dynamite
+        23000,  # Ez-Thro Dynamite II
         19769,  # Thorium Grenade
         19784,  # Dark Iron Bomb
         19821,  # Arcane Bomb
         4054,   # Rough Dynamite
         4064,   # Rough Copper Bomb
         4068,   # Iron Grenade
-        # Classic 60 Combat Potions & Runes
+        1269282,  # SAF-T Clever Dynamite
+        1317268,  # Holy Hand Grenade
+        1269270,  # EZ-Thro Grenade
+        # Classic 60 & Forever Combat Potions & Runes
         3169,   # Limited Invulnerability Potion
         6615,   # Free Action Potion
         11359,  # Restorative Potion
@@ -87,6 +93,12 @@ def get_wcl_filter_spell_ids():
         17531,  # Major Mana Potion
         17534,  # Major Healing Potion
         17540,  # Greater Stoneshield Potion
+        1252554,  # Dragonfire Potion
+        1251932,  # Major Spellblasting Potion
+        1251940,  # Major Frenzy Potion
+        1231578,  # Major Discolored Healing Potion
+        1251946,  # Greater Mender's Potion
+        1252558,  # Potion of Elemental Purging
     ]
     for s_id in special_ids:
         ids.add(s_id)
@@ -143,6 +155,12 @@ def execute_wcl_graphql(token, query_str):
 class ForeverHandler(SimpleHTTPRequestHandler):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, directory=PUBLIC_DIR, **kwargs)
+
+    def end_headers(self):
+        path = urllib.parse.urlparse(self.path).path.lower()
+        if path == '/' or path.startswith('/report/') or path.endswith(('.js', '.css', '.html')):
+            self.send_header('Cache-Control', 'no-cache, must-revalidate')
+        super().end_headers()
 
     def do_GET(self):
         parsed = urllib.parse.urlparse(self.path)
@@ -232,7 +250,7 @@ class ForeverHandler(SimpleHTTPRequestHandler):
                     return
 
             # Check SQLite cache
-            cache_key = f'v3_{log_id}'
+            cache_key = f'v5_{log_id}'
             cached = self.get_cached_log(cache_key)
             if cached and not body.get('bypassCache'):
                 print(f"[Server] Cache HIT for {log_id}")
@@ -264,7 +282,7 @@ class ForeverHandler(SimpleHTTPRequestHandler):
                 # Split tracked spell IDs into compact chunks of <= 450 IDs each.
                 CHUNK_SIZE = 450
                 chunks = [all_filter_ids[i:i + CHUNK_SIZE] for i in range(0, len(all_filter_ids), CHUNK_SIZE)]
-                explosive_ids_str = "13241,13240,10646,23063,19769,19784,19821,4054,4064,4068"
+                explosive_ids_str = "13241,13240,10646,23063,23000,19769,19784,19821,4054,4064,4068,1269282,1317268,1269270,1252554"
                 explosive_filter = f"type = 'damage' AND ability.id IN ({explosive_ids_str})"
 
                 chunk_filters = {}
@@ -284,6 +302,7 @@ class ForeverHandler(SimpleHTTPRequestHandler):
                     reportData {{
                         report(code: "{log_id}") {{
                             title
+                            zone {{ id name }}
                             fights {{ id encounterID name startTime endTime kill difficulty }}
                             masterData {{ actors {{ id name subType icon type }} }}
                             combatantInfo: events(startTime: 0, endTime: 999999999999, dataType: CombatantInfo) {{ data nextPageTimestamp }}
@@ -513,13 +532,23 @@ class ForeverHandler(SimpleHTTPRequestHandler):
         conn.close()
 
     def handle_icon_request(self, icon_file):
-        local_path = os.path.join(ICONS_DIR, icon_file)
+        # Sanitize icon name: strip query string & extension, lowercase, validate ^[a-z0-9_-]+$
+        raw_name = urllib.parse.unquote(icon_file.split('?', 1)[0]).strip().lower()
+        for ext in ('.jpg', '.jpeg', '.png'):
+            if raw_name.endswith(ext):
+                raw_name = raw_name[:-len(ext)]
+                break
+        if not re.match(r'^[a-z0-9_-]+$', raw_name):
+            raw_name = 'inv_misc_questionmark'
+
+        safe_filename = f'{raw_name}.jpg'
+        local_path = os.path.join(ICONS_DIR, safe_filename)
         if os.path.exists(local_path):
             self.serve_file(local_path, 'image/jpeg', is_immutable=True)
             return
 
         # Attempt to download on-demand from Wowhead / Zamimg CDN
-        url = f'https://wow.zamimg.com/images/wow/icons/large/{icon_file}'
+        url = f'https://wow.zamimg.com/images/wow/icons/large/{safe_filename}'
         try:
             req = urllib.request.Request(url, headers={
                 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36'
@@ -527,8 +556,10 @@ class ForeverHandler(SimpleHTTPRequestHandler):
             with urllib.request.urlopen(req, timeout=4) as resp:
                 if resp.status == 200:
                     data = resp.read()
-                    with open(local_path, 'wb') as f:
+                    tmp_path = f"{local_path}.{os.getpid()}.{threading.get_ident()}.tmp"
+                    with open(tmp_path, 'wb') as f:
                         f.write(data)
+                    os.replace(tmp_path, local_path)
                     self.send_response(200)
                     self.send_header('Content-Type', 'image/jpeg')
                     self.send_header('Content-Length', str(len(data)))
@@ -573,10 +604,15 @@ class ForeverHandler(SimpleHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(body)
 
+class ThreadedForeverServer(ThreadingHTTPServer):
+    daemon_threads = True
+    allow_reuse_address = True
+    request_queue_size = 128
+
 def run():
     server_address = ('', PORT)
-    httpd = HTTPServer(server_address, ForeverHandler)
-    print(f"[WoW Forever] Server running on http://localhost:{PORT}")
+    httpd = ThreadedForeverServer(server_address, ForeverHandler)
+    print(f"[WoW Forever] Threaded server running on http://localhost:{PORT}")
     try:
         httpd.serve_forever()
     except KeyboardInterrupt:

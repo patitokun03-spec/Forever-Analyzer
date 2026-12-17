@@ -558,6 +558,42 @@ h1 {
     flex-shrink: 0;
 }
 
+.player-item.player-absent {
+    opacity: 0.42;
+}
+
+.player-item.player-absent::after {
+    content: "Bench";
+    margin-left: auto;
+    font-size: 0.65rem;
+    color: #9aa5b1;
+    background: rgba(255, 255, 255, 0.06);
+    padding: 1px 5px;
+    border-radius: 3px;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.av-fights-badge {
+    font-size: 0.68rem;
+    color: #9aa5b1;
+    background: rgba(255, 255, 255, 0.06);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    padding: 1px 6px;
+    border-radius: 4px;
+    margin-left: auto;
+    white-space: nowrap;
+}
+
+.player-absent-banner {
+    margin: 18px 0;
+    padding: 16px 20px;
+    border-radius: 6px;
+    background: rgba(244, 180, 0, 0.08);
+    border: 1px solid rgba(244, 180, 0, 0.3);
+    color: #f5d061;
+    font-size: 0.92rem;
+}
+
 /* =============================================
    MAIN CONTENT
    ============================================= */
@@ -1172,13 +1208,18 @@ div.wowhead-tooltip .iconmedium {
 .slot-18 { top: 285px; left: 10px; }
 
 /* Gear Table Rows */
+.gear-column {
+    min-width: 0;
+}
+
 .gear-table-row {
     display: flex;
     align-items: flex-start;
     padding: 2px;
     background: transparent;
     margin-bottom: 4px;
-    height: 42px;
+    min-height: 42px;
+    height: auto;
 }
 
 .gear-table-row:hover {
@@ -1218,13 +1259,15 @@ div.wowhead-tooltip .iconmedium {
     display: flex;
     flex-direction: column;
     flex: 1;
+    min-width: 0;
     justify-content: flex-start;
-    height: 100%;
     overflow: hidden;
     padding-top: 1px;
 }
 
-.gear-table-details a.gear-table-name {
+.gear-table-details .gear-table-name {
+    display: block;
+    max-width: 100%;
     text-decoration: none !important;
     font-family: 'Montserrat', sans-serif;
     font-size: 0.82rem;
@@ -1233,17 +1276,17 @@ div.wowhead-tooltip .iconmedium {
     white-space: nowrap;
     text-overflow: ellipsis;
     overflow: hidden;
-    display: flex;
-    align-items: center;
-    line-height: 1.1;
+    line-height: 1.25;
     background-image: none !important;
     padding-left: 0 !important;
 }
 
 .gear-table-name a {
-    display: flex;
-    align-items: center;
-    gap: 4px;
+    display: block;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    overflow: hidden;
+    text-decoration: none !important;
 }
 
 .item-name-no-tooltip {
@@ -1254,8 +1297,8 @@ div.wowhead-tooltip .iconmedium {
 }
 
 .gear-table-enchants {
-    margin-top: 3px;
-    font-size: 0.7rem;
+    margin-top: 2px;
+    font-size: 0.72rem;
     color: #2e7d32;
     font-weight: bold;
     white-space: nowrap;

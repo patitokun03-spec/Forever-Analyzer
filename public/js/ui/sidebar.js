@@ -68,6 +68,25 @@ const BOSS_TO_RAID = {
     'Thaddius': 'Naxxramas',
     'Sapphiron': 'Naxxramas',
     'Kel\'Thuzad': 'Naxxramas',
+    // Hyjal Summit (WoW Forever)
+    'Bandalar, Summit Guardian': 'Hyjal Summit',
+    'Old Gloomlurker': 'Hyjal Summit',
+    'Time-Lost Battalion': 'Hyjal Summit',
+    'Sylvestris Dusksong': 'Hyjal Summit',
+    'Anara Chillwind': 'Hyjal Summit',
+    'Elder Minderel': 'Hyjal Summit',
+    'Tracker Stillwind': 'Hyjal Summit',
+    'Ancient of Decay': 'Hyjal Summit',
+    'Gharalis the Abyssal': 'Hyjal Summit',
+    'Kathris the Haunted': 'Hyjal Summit',
+    'Council of Thorns': 'Hyjal Summit',
+    'Nythus the Dreambound': 'Hyjal Summit',
+    'The Wild King': 'Hyjal Summit',
+    'Well of Sorrow': 'Hyjal Summit',
+    'Amethrax': 'Hyjal Summit',
+    'Elder Tangleclaw': 'Hyjal Summit',
+    'Khalith the Dreadspinner': 'Hyjal Summit',
+    'Chillhowl': 'Hyjal Summit',
 };
 
 export function renderFightsSidebar(report) {
@@ -88,7 +107,7 @@ export function renderFightsSidebar(report) {
     const wipeCounts = {};
 
     bossFights.forEach(fight => {
-        let raidName = fight.zoneName || BOSS_TO_RAID[fight.name] || 'Other Encounters';
+        let raidName = fight.zoneName || BOSS_TO_RAID[fight.name] || (report.zone && report.zone.name) || 'Other Encounters';
         if (!raidGroups[raidName]) raidGroups[raidName] = [];
         raidGroups[raidName].push(fight);
     });
@@ -151,11 +170,23 @@ export function renderPlayersSidebar(allActors) {
         const className = player.subType;
         // Escape single quotes in player names for onclick
         const safeName = player.name.replace(/'/g, "\\'");
-        return `<div class="player-item" data-player="${escapeHtml(player.name)}" onclick="window.selectPlayer('${safeName}')">
+        return `<div class="player-item" data-player="${escapeHtml(player.name)}" data-player-id="${player.id}" onclick="window.selectPlayer('${safeName}')">
             <img src="/api/icon/${specIcon}.jpg" class="player-item-icon" onerror="this.src='/api/icon/inv_misc_questionmark.jpg'">
             <span class="${className}-color">${player.name}</span>
         </div>`;
     }).join('');
 
     playersList.innerHTML = html;
+}
+
+export function updatePlayersSidebarForFight(participantIds) {
+    const items = document.querySelectorAll('#playersList .player-item[data-player-id]');
+    items.forEach(el => {
+        if (!participantIds) {
+            el.classList.remove('player-absent');
+        } else {
+            const pid = parseInt(el.dataset.playerId, 10);
+            el.classList.toggle('player-absent', !participantIds.has(pid));
+        }
+    });
 }
