@@ -38,7 +38,8 @@ export async function auditarLog() {
 
     // Set report info early
     document.getElementById('reportInfo').textContent = logId;
-    document.getElementById('btnDiscord').style.display = 'none';
+    const btnDiscord = document.getElementById('btnDiscord');
+    if (btnDiscord) btnDiscord.style.display = 'none';
 
     // Transition to app
     window.transitionToApp();
@@ -148,7 +149,8 @@ export async function auditarLog() {
         renderPlayersSidebar(raidActors);
 
         // Show Discord button
-        document.getElementById('btnDiscord').style.display = 'block';
+        const btnDiscord = document.getElementById('btnDiscord');
+        if (btnDiscord) btnDiscord.style.display = 'block';
 
         // Auto-select based on state or defaults
         if (typeof window.selectFight === 'function' && typeof window.selectPlayer === 'function') {

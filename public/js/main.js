@@ -12,7 +12,7 @@ import {
     showWebhookForm, hideWebhookForm, saveWebhookProfile,
     sendToWebhookProfile, editWebhookProfile, deleteWebhookProfile, 
     enviarADiscord, closeDiscordModal 
-} from './ui/modals.js?v=3.4.2';
+} from './ui/modals.js?v=3.4.3';
 // Inactive / future module (Compare View) - cleanly deactivated per architecture audit:
 /*
 import { 
@@ -36,7 +36,8 @@ function goBackToLanding() {
     document.getElementById('appLayout').classList.remove('visible');
     document.getElementById('landingPage').classList.remove('hidden');
     resetStateForLanding();
-    document.getElementById('btnDiscord').style.display = 'none';
+    const btnDiscord = document.getElementById('btnDiscord');
+    if (btnDiscord) btnDiscord.style.display = 'none';
     window.history.pushState({}, '', '/');
 }
 

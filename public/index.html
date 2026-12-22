@@ -23,7 +23,7 @@ window.auditarLog = function() {
 </script>
 
     <!-- Master Application Script (Module) -->
-    <script type="module" src="/js/main.js?v=3.4.2"></script>
+    <script type="module" src="/js/main.js?v=3.4.3"></script>
 
     <!-- Google tag (gtag.js) -->
     <script async src="https://www.googletagmanager.com/gtag/js?id=G-7P3JK2357E"></script>
@@ -47,8 +47,8 @@ window.auditarLog = function() {
     <meta name="theme-color" content="#d4af37">
     <meta name="color-scheme" content="dark">
     <title>Forever Slacker Tracker · WoW Forever Raid Audit</title>
-    <link rel="stylesheet" href="/css/styles.css?v=3.4.2">
-    <link rel="icon" type="image/jpeg" href="/images/forever_crest.jpg?v=3.4.2">
+    <link rel="stylesheet" href="/css/styles.css?v=3.4.3">
+    <link rel="icon" type="image/jpeg" href="/images/forever_crest.jpg?v=3.4.3">
 </head>
 
 <body>
@@ -57,7 +57,7 @@ window.auditarLog = function() {
     <div id="landingPage" class="landing-page">
         <div class="landing-content">
             <div class="logo-container">
-                <div class="forever-crest"><img src="/images/forever_crest.jpg?v=3.4.2" class="forever-crest-img" alt="Forever Slacker Tracker Emblem"></div>
+                <div class="forever-crest"><img src="/images/forever_crest.jpg?v=3.4.3" class="forever-crest-img" alt="Forever Slacker Tracker Emblem"></div>
                 <h1>FOREVER SLACKER TRACKER</h1>
                 <p class="forever-subtitle">World of Warcraft: Forever · Combat & Raid Audit</p>
             </div>
@@ -65,7 +65,6 @@ window.auditarLog = function() {
                 <input type="text" id="logInput" placeholder="Paste Warcraft Logs URL or Report ID..." autocomplete="off"
                     spellcheck="false" data-lpignore="true">
                 <button onclick="auditarLog()" class="audit-btn">ANALYZE LOG</button>
-                <button onclick="loadDemoLog()" class="demo-btn" title="Load a full sample log without WCL">TRY DEMO LOG (BETA)</button>
             </div>
 
             <div id="landingStatus" class="landing-status"></div>
@@ -73,10 +72,6 @@ window.auditarLog = function() {
         <footer class="landing-footer">
             <p>Forever Slacker Tracker v3.4.1 &copy; 2026</p>
             <p class="footer-sub">Optimized for WoW Forever · Beta Build 1.60 Data</p>
-            <div class="landing-footer-links">
-                <a href="#" id="landingFeedbackBtn" class="landing-footer-link"><span>📝</span> Feedback</a>
-                <a href="#" id="landingGithubBtn" class="landing-footer-link"><span>⭐</span> GitHub</a>
-            </div>
         </footer>
     </div>
 
@@ -95,21 +90,6 @@ window.auditarLog = function() {
                 <div class="sidebar-section-title">ENCOUNTERS</div>
                 <div id="fightsList" class="sidebar-list" style="flex: 1;"></div>
             </div>
-
-            <!-- SIDEBAR FOOTER FOR BUTTONS -->
-            <div class="sidebar-footer">
-                <button id="btnDiscord" onclick="enviarADiscord()" class="sidebar-action-btn discord-btn" style="display:none;">
-                    <span>💬</span> Discord Webhook
-                </button>
-                <div class="sidebar-action-row">
-                    <button id="githubBtn" class="sidebar-action-btn github-btn" title="Go to GitHub repository">
-                        <span>⭐</span> GitHub
-                    </button>
-                    <button id="feedbackBtn" class="sidebar-action-btn feedback-btn" title="Report suggestion or bug">
-                        <span>📝</span> Feedback
-                    </button>
-                </div>
-            </div>
         </aside>
 
         <!-- LEFT SIDEBAR TOGGLE -->
@@ -118,7 +98,7 @@ window.auditarLog = function() {
         <!-- LOADING OVERLAY -->
         <div id="loadingOverlay" class="loading-overlay" style="display:none;">
             <div class="loading-content">
-                <div class="loading-crest"><img src="/images/forever_crest.jpg?v=3.4.2" class="loading-crest-img" alt="Loading..."></div>
+                <div class="loading-crest"><img src="/images/forever_crest.jpg?v=3.4.3" class="loading-crest-img" alt="Loading..."></div>
                 <div class="loading-text">ANALYZING COMBAT...</div>
                 <div class="loading-bar-track">
                     <div class="loading-bar-fill"></div>

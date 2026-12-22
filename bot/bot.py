@@ -1,12 +1,14 @@
 # bot/bot.py
-# Discord Bot for WoW Forever Log Analyzer (Phase 1 MVP).
+# Discord Bot for Forever Slacker Tracker (Phase 1 MVP).
 
 import asyncio
 import datetime
+import json
 import logging
 import os
+import urllib.request
 from pathlib import Path
-from typing import Any, Dict, Optional, Set
+from typing import Any, Dict, List, Optional, Set, Tuple
 
 import aiohttp
 import discord
@@ -49,11 +51,14 @@ def _parse_int_env(name: str) -> Optional[int]:
         return None
 
 
-def _parse_id_set(name: str) -> Set[int]:
+def _parse_watch_channels(name: str) -> Tuple[Set[int], bool]:
+    """Parse DISCORD_WATCH_LINK_CHANNELS as comma-separated IDs or 'all'/'*'."""
     raw = os.environ.get(name, "").strip()
-    ids: Set[int] = set()
     if not raw:
-        return ids
+        return set(), False
+    if raw.lower() in ("all", "*"):
+        return set(), True
+    ids: Set[int] = set()
     for part in raw.split(","):
         part = part.strip()
         if not part:
@@ -62,7 +67,7 @@ def _parse_id_set(name: str) -> Set[int]:
             ids.add(int(part))
         except ValueError:
             logger.warning("Ignoring invalid channel ID %r in %s", part, name)
-    return ids
+    return ids, False
 
 
 def _parse_bool_env(name: str, default: bool = True) -> bool:
@@ -70,6 +75,27 @@ def _parse_bool_env(name: str, default: bool = True) -> bool:
     if raw is None or raw.strip() == "":
         return default
     return raw.strip().lower() in ("1", "true", "yes", "on")
+
+
+def _check_message_content_intent_enabled(token: str) -> bool:
+    """Query Discord application flags so we only request Message Content Intent when enabled."""
+    if not token:
+        return False
+    req = urllib.request.Request(
+        "https://discord.com/api/v10/applications/@me",
+        headers={
+            "Authorization": f"Bot {token}",
+            "User-Agent": "ForeverSlackerTracker/1.0",
+        },
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=10) as resp:
+            app = json.loads(resp.read().decode("utf-8"))
+            flags = int(app.get("flags", 0))
+            return bool(flags & ((1 << 18) | (1 << 19)))
+    except Exception as exc:
+        logger.warning("Could not inspect Discord application flags: %s", exc)
+        return False
 
 
 def _format_duration(duration_ms: int) -> str:
@@ -81,11 +107,18 @@ def _format_duration(duration_ms: int) -> str:
     return f"{minutes}m {seconds:02d}s"
 
 
+def _get_log_attachments(message: discord.Message) -> List[discord.Attachment]:
+    return [
+        att for att in (message.attachments or [])
+        if att.filename.lower().endswith((".txt", ".zip"))
+    ]
+
+
 # Configuration
 DISCORD_BOT_TOKEN = os.environ.get("DISCORD_BOT_TOKEN", "").strip()
 DISCORD_GUILD_ID = _parse_int_env("DISCORD_GUILD_ID")
 DISCORD_LOG_CHANNEL_ID = _parse_int_env("DISCORD_LOG_CHANNEL_ID")
-WATCH_LINK_CHANNELS = _parse_id_set("DISCORD_WATCH_LINK_CHANNELS")
+WATCH_LINK_CHANNELS, WATCH_ALL_CHANNELS = _parse_watch_channels("DISCORD_WATCH_LINK_CHANNELS")
 
 PUBLIC_BASE_URL = os.environ.get("PUBLIC_BASE_URL", "http://localhost:3000").strip().rstrip("/")
 INTERNAL_WEB_URL = os.environ.get("INTERNAL_WEB_URL", "http://forever-web:3000").strip().rstrip("/")
@@ -111,7 +144,7 @@ def build_report_embed(
     log_id: str,
     summary: Dict[str, Any],
     source_label: str = "Manual Audit",
-) -> tuple[discord.Embed, discord.ui.View]:
+) -> Tuple[discord.Embed, discord.ui.View]:
     """Create a rich dark-gold Discord embed and link buttons for a cached report."""
     report_url = f"{PUBLIC_BASE_URL}/report/{log_id}"
     is_demo = log_id.lower() == "demo"
@@ -119,7 +152,7 @@ def build_report_embed(
     embed = discord.Embed(
         title=summary.get("title") or f"Report {log_id}",
         url=report_url,
-        description=f"Cached and ready to inspect on **Forever Slacker Tracker**.",
+        description="Cached and ready to inspect on **Forever Slacker Tracker**.",
         color=GOLD_COLOR,
         timestamp=datetime.datetime.now(datetime.timezone.utc),
     )
@@ -167,12 +200,176 @@ def build_report_embed(
     return embed, view
 
 
+class ScanConfirmView(discord.ui.View):
+    """Author-only confirmation prompt before scanning and publishing a shared report."""
+
+    def __init__(
+        self,
+        bot_ref: "ForeverBot",
+        author_id: int,
+        log_id: str,
+        target_channel: discord.abc.Messageable,
+        source_message: Optional[discord.Message] = None,
+        is_dm: bool = False,
+        is_ephemeral: bool = False,
+        timeout: float = 120.0,
+    ) -> None:
+        super().__init__(timeout=timeout)
+        self.bot_ref = bot_ref
+        self.author_id = author_id
+        self.log_id = log_id
+        self.target_channel = target_channel
+        self.source_message = source_message
+        self.is_dm = is_dm
+        self.is_ephemeral = is_ephemeral
+        self.handled = False
+        self.prompt_message: Optional[discord.Message] = None
+
+    def _disable_all(self) -> None:
+        for child in self.children:
+            if isinstance(child, discord.ui.Button):
+                child.disabled = True
+
+    async def interaction_check(self, interaction: discord.Interaction) -> bool:
+        if interaction.user.id != self.author_id:
+            await interaction.response.send_message(
+                "Only the person who shared this log can confirm the scan.",
+                ephemeral=True,
+            )
+            return False
+        return True
+
+    @discord.ui.button(label="Yes, scan & publish", style=discord.ButtonStyle.success, emoji="✅")
+    async def confirm_button(
+        self,
+        interaction: discord.Interaction,
+        button: discord.ui.Button,
+    ) -> None:
+        if self.handled:
+            await interaction.response.send_message("This request has already been handled.", ephemeral=True)
+            return
+        if self.log_id in self.bot_ref.in_flight_logs:
+            await interaction.response.send_message(
+                f"Report `{self.log_id}` is already being scanned.",
+                ephemeral=True,
+            )
+            return
+
+        self.handled = True
+        self._disable_all()
+        await interaction.response.edit_message(
+            content=f"⏳ Scanning and caching `{self.log_id}`...",
+            view=self,
+        )
+
+        if self.bot_ref.http_session is None:
+            await interaction.edit_original_response(
+                content="Bot HTTP session is not ready yet. Please try again shortly.",
+                view=None,
+            )
+            return
+
+        self.bot_ref.in_flight_logs.add(self.log_id)
+        try:
+            summary = await prewarm_report(
+                self.bot_ref.http_session,
+                INTERNAL_WEB_URL,
+                self.log_id,
+            )
+            embed, report_view = build_report_embed(
+                self.log_id,
+                summary,
+                source_label=f"Requested by {interaction.user.display_name}",
+            )
+
+            # Post the public embed in the original channel
+            if self.source_message is not None:
+                try:
+                    await self.source_message.reply(embed=embed, view=report_view, mention_author=False)
+                except discord.HTTPException:
+                    await self.target_channel.send(embed=embed, view=report_view)
+            else:
+                await self.target_channel.send(embed=embed, view=report_view)
+
+            channel_id = getattr(self.target_channel, "id", None)
+            if self.is_dm:
+                target_label = f"<#{channel_id}>" if channel_id else "the channel"
+                await interaction.edit_original_response(
+                    content=f"✅ Scanned `{self.log_id}` and published it to {target_label}.",
+                    view=None,
+                )
+            elif self.is_ephemeral:
+                await interaction.edit_original_response(
+                    content=f"✅ Scanned `{self.log_id}` and published it to the channel.",
+                    view=None,
+                )
+            else:
+                try:
+                    await interaction.delete_original_response()
+                except discord.HTTPException:
+                    await interaction.edit_original_response(
+                        content=f"✅ Published `{self.log_id}`.",
+                        view=None,
+                    )
+        except Exception as exc:
+            logger.warning("Confirmed scan failed for %s: %s", self.log_id, exc)
+            await interaction.edit_original_response(
+                content=f"❌ Could not scan `{self.log_id}`: {exc}",
+                view=None,
+            )
+        finally:
+            self.bot_ref.in_flight_logs.discard(self.log_id)
+
+    @discord.ui.button(label="No, ignore", style=discord.ButtonStyle.secondary, emoji="✖️")
+    async def cancel_button(
+        self,
+        interaction: discord.Interaction,
+        button: discord.ui.Button,
+    ) -> None:
+        self.handled = True
+        self._disable_all()
+        if self.is_dm or self.is_ephemeral:
+            await interaction.response.edit_message(
+                content=f"❌ Scan cancelled for `{self.log_id}`.",
+                view=None,
+            )
+        else:
+            await interaction.response.defer()
+            try:
+                await interaction.delete_original_response()
+            except discord.HTTPException:
+                pass
+
+    async def on_timeout(self) -> None:
+        if self.handled or self.prompt_message is None:
+            return
+        self._disable_all()
+        try:
+            if self.is_dm:
+                await self.prompt_message.edit(
+                    content=f"⌛ Confirmation expired for `{self.log_id}`.",
+                    view=None,
+                )
+            elif not self.is_ephemeral:
+                await self.prompt_message.delete()
+        except discord.HTTPException:
+            pass
+
+
 class ForeverBot(commands.Bot):
-    def __init__(self) -> None:
+    def __init__(self, enable_message_content: bool = False) -> None:
         intents = discord.Intents.default()
-        if WATCH_LINK_CHANNELS:
+        self.chat_listener_active = bool((WATCH_LINK_CHANNELS or WATCH_ALL_CHANNELS) and enable_message_content)
+        if self.chat_listener_active:
             intents.message_content = True
-            logger.info("Message Content Intent enabled for auto-link channels: %s", sorted(WATCH_LINK_CHANNELS))
+            scope = "ALL visible channels" if WATCH_ALL_CHANNELS else str(sorted(WATCH_LINK_CHANNELS))
+            logger.info("Message Content Intent enabled — auto-detecting log links/files in: %s", scope)
+        elif WATCH_LINK_CHANNELS or WATCH_ALL_CHANNELS:
+            logger.warning(
+                "DISCORD_WATCH_LINK_CHANNELS is configured, but Message Content Intent is NOT enabled "
+                "in the Discord Developer Portal yet. Enable it and restart forever-bot for automatic "
+                "chat message detection. Right-click -> Apps -> 'Analyze in Slacker Tracker' works immediately."
+            )
 
         super().__init__(command_prefix="!", intents=intents)
         self.http_session: Optional[aiohttp.ClientSession] = None
@@ -185,19 +382,24 @@ class ForeverBot(commands.Bot):
     def watcher_enabled(self) -> bool:
         return bool(DISCORD_LOG_CHANNEL_ID and wcl_client.is_configured())
 
+    def _is_watched_channel(self, channel_id: int) -> bool:
+        if WATCH_ALL_CHANNELS:
+            return True
+        return channel_id in WATCH_LINK_CHANNELS
+
     async def setup_hook(self) -> None:
         init_bot_db(BOT_DB_PATH)
         self.http_session = aiohttp.ClientSession()
 
-        # Sync slash commands quickly to a single guild when provided, else globally
+        # Sync slash & context menu commands quickly to a single guild when provided, else globally
         if DISCORD_GUILD_ID:
             guild_obj = discord.Object(id=DISCORD_GUILD_ID)
             self.tree.copy_global_to(guild=guild_obj)
             synced = await self.tree.sync(guild=guild_obj)
-            logger.info("Synced %d slash command(s) to guild %s", len(synced), DISCORD_GUILD_ID)
+            logger.info("Synced %d app command(s) to guild %s", len(synced), DISCORD_GUILD_ID)
         else:
             synced = await self.tree.sync()
-            logger.info("Synced %d global slash command(s)", len(synced))
+            logger.info("Synced %d global app command(s)", len(synced))
 
         if self.watcher_enabled():
             logger.info(
@@ -311,179 +513,250 @@ class ForeverBot(commands.Bot):
     async def _before_watcher_loop(self) -> None:
         await self.wait_until_ready()
 
+    async def _send_private_notice(self, message: discord.Message, content: str) -> None:
+        try:
+            await message.author.send(content)
+        except (discord.Forbidden, discord.HTTPException):
+            try:
+                await message.reply(content, mention_author=True, delete_after=30)
+            except discord.HTTPException:
+                pass
+
+    async def _prompt_scan_for_log(self, message: discord.Message, log_id: str) -> None:
+        prompt_text = (
+            f"I spotted Warcraft Logs report `{log_id}` in <#{message.channel.id}>.\n"
+            f"Would you like me to scan it and publish the **Forever Slacker Tracker** link publicly in the channel?"
+        )
+
+        dm_view = ScanConfirmView(
+            bot_ref=self,
+            author_id=message.author.id,
+            log_id=log_id,
+            target_channel=message.channel,
+            source_message=message,
+            is_dm=True,
+        )
+        try:
+            dm_msg = await message.author.send(prompt_text, view=dm_view)
+            dm_view.prompt_message = dm_msg
+            return
+        except (discord.Forbidden, discord.HTTPException):
+            pass
+
+        # Fallback if the user has DMs closed: temporary author-only prompt that deletes itself after action/timeout
+        fallback_view = ScanConfirmView(
+            bot_ref=self,
+            author_id=message.author.id,
+            log_id=log_id,
+            target_channel=message.channel,
+            source_message=message,
+            is_dm=False,
+        )
+        fallback_text = (
+            f"{message.author.mention} I spotted report `{log_id}` "
+            f"(enable DMs for private prompts). Scan & publish publicly?"
+        )
+        try:
+            prompt_msg = await message.reply(fallback_text, view=fallback_view, mention_author=False)
+            fallback_view.prompt_message = prompt_msg
+        except discord.HTTPException as exc:
+            logger.warning("Could not send scan prompt for %s: %s", log_id, exc)
+
     async def on_message(self, message: discord.Message) -> None:
-        if message.author.bot or not WATCH_LINK_CHANNELS:
+        if message.author.bot or not self.chat_listener_active:
             return
-        if message.channel.id not in WATCH_LINK_CHANNELS:
-            return
-        if self.http_session is None:
+        if not self._is_watched_channel(message.channel.id):
             return
 
         codes = extract_log_ids_from_message(message.content)
-        if not codes:
+        if codes:
+            for log_id in codes:
+                await self._prompt_scan_for_log(message, log_id)
             return
 
-        for log_id in codes:
-            if log_id in self.in_flight_logs:
-                continue
-            self.in_flight_logs.add(log_id)
-            try:
-                try:
-                    await message.add_reaction("⏳")
-                except discord.HTTPException:
-                    pass
-
-                summary = await prewarm_report(self.http_session, INTERNAL_WEB_URL, log_id)
-                embed, view = build_report_embed(log_id, summary, source_label="Auto-Link Detection")
-                await message.reply(embed=embed, view=view, mention_author=False)
-
-                try:
-                    if self.user:
-                        await message.remove_reaction("⏳", self.user)
-                    await message.add_reaction("✅")
-                except discord.HTTPException:
-                    pass
-            except Exception as exc:
-                logger.warning("Auto-link audit failed for %s: %s", log_id, exc)
-                try:
-                    if self.user:
-                        await message.remove_reaction("⏳", self.user)
-                    await message.add_reaction("❌")
-                except discord.HTTPException:
-                    pass
-                await message.reply(
-                    f"Could not analyze report `{log_id}`: {exc}",
-                    mention_author=False,
-                )
-            finally:
-                self.in_flight_logs.discard(log_id)
+        log_files = _get_log_attachments(message)
+        if log_files:
+            names = ", ".join(f"`{a.filename}`" for a in log_files[:3])
+            await self._send_private_notice(
+                message,
+                f"I spotted combat log file(s) {names} in <#{message.channel.id}>.\n"
+                "Direct `.txt`/`.zip` parsing is coming in **Phase 2** — for now, paste a **Warcraft Logs URL** "
+                "and I'll scan and publish the **Forever Slacker Tracker** link.",
+            )
 
 
-bot = ForeverBot()
+def register_commands(bot: ForeverBot) -> None:
+    @bot.tree.command(
+        name="audit",
+        description="Analyze and cache a Warcraft Logs report on Forever Slacker Tracker",
+    )
+    @app_commands.describe(
+        log="Warcraft Logs report URL, report code, or 'demo'",
+        refresh="Bypass the server cache and re-fetch from Warcraft Logs",
+    )
+    async def audit_command(
+        interaction: discord.Interaction,
+        log: str,
+        refresh: bool = False,
+    ) -> None:
+        log_id = extract_log_id(log, allow_bare=True)
+        if not log_id:
+            await interaction.response.send_message(
+                "Invalid Warcraft Logs URL or report code. Example: `/audit log:https://www.warcraftlogs.com/reports/AbCdEf123456`",
+                ephemeral=True,
+            )
+            return
 
+        await interaction.response.defer(thinking=True)
+        if bot.http_session is None:
+            await interaction.followup.send("Bot HTTP session is not ready yet. Please try again shortly.")
+            return
 
-@bot.tree.command(name="audit", description="Analyze and cache a Warcraft Logs report on Forever Slacker Tracker")
-@app_commands.describe(
-    log="Warcraft Logs report URL, report code, or 'demo'",
-    refresh="Bypass the server cache and re-fetch from Warcraft Logs",
-)
-async def audit_command(
-    interaction: discord.Interaction,
-    log: str,
-    refresh: bool = False,
-) -> None:
-    log_id = extract_log_id(log, allow_bare=True)
-    if not log_id:
-        await interaction.response.send_message(
-            "Invalid Warcraft Logs URL or report code. Example: `/audit log:https://www.warcraftlogs.com/reports/AbCdEf123456`",
-            ephemeral=True,
-        )
-        return
-
-    await interaction.response.defer(thinking=True)
-    if bot.http_session is None:
-        await interaction.followup.send("Bot HTTP session is not ready yet. Please try again shortly.")
-        return
-
-    try:
-        summary = await prewarm_report(
-            bot.http_session,
-            INTERNAL_WEB_URL,
-            log_id,
-            bypass_cache=refresh,
-        )
-        embed, view = build_report_embed(
-            log_id,
-            summary,
-            source_label="Refreshed Audit" if refresh else "Slash Command /audit",
-        )
-        await interaction.followup.send(embed=embed, view=view)
-    except Exception as exc:
-        logger.warning("/audit failed for %s: %s", log_id, exc)
-        await interaction.followup.send(f"Failed to analyze `{log_id}`: {exc}")
-
-
-@bot.tree.command(name="ping", description="Check Discord latency and forever-web backend health")
-async def ping_command(interaction: discord.Interaction) -> None:
-    ws_ms = round(bot.latency * 1000)
-    web_status = "Unavailable"
-    if bot.http_session is not None:
         try:
-            async with bot.http_session.get(
-                f"{INTERNAL_WEB_URL}/health",
-                timeout=aiohttp.ClientTimeout(total=5),
-            ) as resp:
-                if resp.status == 200:
-                    data = await resp.json()
-                    web_status = f"OK (DB: {data.get('db', 'ok')})"
-                else:
-                    web_status = f"HTTP {resp.status}"
+            summary = await prewarm_report(
+                bot.http_session,
+                INTERNAL_WEB_URL,
+                log_id,
+                bypass_cache=refresh,
+            )
+            embed, view = build_report_embed(
+                log_id,
+                summary,
+                source_label="Refreshed Audit" if refresh else "Slash Command /audit",
+            )
+            await interaction.followup.send(embed=embed, view=view)
         except Exception as exc:
-            web_status = f"Error: {exc}"
+            logger.warning("/audit failed for %s: %s", log_id, exc)
+            await interaction.followup.send(f"Failed to analyze `{log_id}`: {exc}")
 
-    embed = discord.Embed(title="Forever Slacker Tracker Bot", color=GOLD_COLOR)
-    embed.add_field(name="Discord Gateway", value=f"{ws_ms} ms", inline=True)
-    embed.add_field(name="Web Backend", value=web_status, inline=True)
-    embed.add_field(name="Public URL", value=PUBLIC_BASE_URL, inline=False)
-    await interaction.response.send_message(embed=embed, ephemeral=True)
+    @bot.tree.command(name="ping", description="Check Discord latency and forever-web backend health")
+    async def ping_command(interaction: discord.Interaction) -> None:
+        ws_ms = round(bot.latency * 1000)
+        web_status = "Unavailable"
+        if bot.http_session is not None:
+            try:
+                async with bot.http_session.get(
+                    f"{INTERNAL_WEB_URL}/health",
+                    timeout=aiohttp.ClientTimeout(total=5),
+                ) as resp:
+                    if resp.status == 200:
+                        data = await resp.json()
+                        web_status = f"OK (DB: {data.get('db', 'ok')})"
+                    else:
+                        web_status = f"HTTP {resp.status}"
+            except Exception as exc:
+                web_status = f"Error: {exc}"
 
+        embed = discord.Embed(title="Forever Slacker Tracker Bot", color=GOLD_COLOR)
+        embed.add_field(name="Discord Gateway", value=f"{ws_ms} ms", inline=True)
+        embed.add_field(name="Web Backend", value=web_status, inline=True)
+        embed.add_field(
+            name="Chat Auto-Detect",
+            value="Active" if bot.chat_listener_active else "Waiting for Message Content Intent",
+            inline=True,
+        )
+        embed.add_field(name="Public URL", value=PUBLIC_BASE_URL, inline=False)
+        await interaction.response.send_message(embed=embed, ephemeral=True)
 
-watch_group = app_commands.Group(name="watch", description="Guild Warcraft Logs auto-watcher controls")
+    @bot.tree.context_menu(name="Analyze in Slacker Tracker")
+    async def analyze_message_context(
+        interaction: discord.Interaction,
+        message: discord.Message,
+    ) -> None:
+        codes = extract_log_ids_from_message(message.content)
+        if codes:
+            log_id = codes[0]
+            view = ScanConfirmView(
+                bot_ref=bot,
+                author_id=interaction.user.id,
+                log_id=log_id,
+                target_channel=interaction.channel,  # type: ignore[arg-type]
+                source_message=message,
+                is_dm=False,
+                is_ephemeral=True,
+            )
+            await interaction.response.send_message(
+                f"Scan Warcraft Logs report `{log_id}` and publish the **Forever Slacker Tracker** link publicly in this channel?",
+                view=view,
+                ephemeral=True,
+            )
+            return
 
+        log_files = _get_log_attachments(message)
+        if log_files:
+            names = ", ".join(f"`{a.filename}`" for a in log_files[:3])
+            await interaction.response.send_message(
+                f"Detected combat log file(s) {names}.\n"
+                "Direct `.txt`/`.zip` parsing is coming in **Phase 2** — for now, share a **Warcraft Logs URL**.",
+                ephemeral=True,
+            )
+            return
 
-@watch_group.command(name="status", description="Show current WCL guild watcher configuration and state")
-async def watch_status_command(interaction: discord.Interaction) -> None:
-    enabled = bot.watcher_enabled()
-    seen_count = count_seen_reports(BOT_DB_PATH)
-    last_check = (
-        f"<t:{int(bot.last_watch_check.timestamp())}:R>"
-        if bot.last_watch_check
-        else "Never"
-    )
-
-    embed = discord.Embed(
-        title="Guild Auto-Watcher Status",
-        color=0x2ECC71 if enabled else 0x95A5A6,
-    )
-    embed.add_field(name="Enabled", value="Yes" if enabled else "No", inline=True)
-    embed.add_field(name="Target", value=wcl_client.describe_target(), inline=True)
-    embed.add_field(name="Interval", value=f"{WATCH_INTERVAL_SECONDS}s", inline=True)
-    embed.add_field(
-        name="Log Channel",
-        value=f"<#{DISCORD_LOG_CHANNEL_ID}>" if DISCORD_LOG_CHANNEL_ID else "Not set",
-        inline=True,
-    )
-    embed.add_field(name="Tracked Reports", value=str(seen_count), inline=True)
-    embed.add_field(name="Last Check", value=last_check, inline=True)
-    embed.add_field(name="Last Result", value=bot.last_watch_status[:1000], inline=False)
-    if bot.last_watch_error:
-        embed.add_field(name="Last Error", value=bot.last_watch_error[:1000], inline=False)
-
-    await interaction.response.send_message(embed=embed, ephemeral=True)
-
-
-@watch_group.command(name="check", description="Trigger an immediate check for new guild Warcraft Logs reports")
-async def watch_check_command(interaction: discord.Interaction) -> None:
-    perms = interaction.permissions
-    in_log_channel = bool(DISCORD_LOG_CHANNEL_ID and interaction.channel_id == DISCORD_LOG_CHANNEL_ID)
-    if not (in_log_channel or perms.manage_guild or perms.manage_messages):
         await interaction.response.send_message(
-            "You need `Manage Server` or `Manage Messages` permission (or run this inside the configured log channel).",
+            "No Warcraft Logs URL or combat log file found in that message.",
             ephemeral=True,
         )
-        return
 
-    await interaction.response.defer(thinking=True, ephemeral=True)
-    result = await bot.run_watch_cycle()
-    await interaction.followup.send(result, ephemeral=True)
+    watch_group = app_commands.Group(name="watch", description="Guild Warcraft Logs auto-watcher controls")
 
+    @watch_group.command(name="status", description="Show current WCL guild watcher configuration and state")
+    async def watch_status_command(interaction: discord.Interaction) -> None:
+        enabled = bot.watcher_enabled()
+        seen_count = count_seen_reports(BOT_DB_PATH)
+        last_check = (
+            f"<t:{int(bot.last_watch_check.timestamp())}:R>"
+            if bot.last_watch_check
+            else "Never"
+        )
 
-bot.tree.add_command(watch_group)
+        embed = discord.Embed(
+            title="Guild Auto-Watcher Status",
+            color=0x2ECC71 if enabled else 0x95A5A6,
+        )
+        embed.add_field(name="Enabled", value="Yes" if enabled else "No", inline=True)
+        embed.add_field(name="Target", value=wcl_client.describe_target(), inline=True)
+        embed.add_field(name="Interval", value=f"{WATCH_INTERVAL_SECONDS}s", inline=True)
+        embed.add_field(
+            name="Log Channel",
+            value=f"<#{DISCORD_LOG_CHANNEL_ID}>" if DISCORD_LOG_CHANNEL_ID else "Not set",
+            inline=True,
+        )
+        embed.add_field(name="Tracked Reports", value=str(seen_count), inline=True)
+        embed.add_field(name="Last Check", value=last_check, inline=True)
+        embed.add_field(name="Last Result", value=bot.last_watch_status[:1000], inline=False)
+        if bot.last_watch_error:
+            embed.add_field(name="Last Error", value=bot.last_watch_error[:1000], inline=False)
+
+        await interaction.response.send_message(embed=embed, ephemeral=True)
+
+    @watch_group.command(name="check", description="Trigger an immediate check for new guild Warcraft Logs reports")
+    async def watch_check_command(interaction: discord.Interaction) -> None:
+        perms = interaction.permissions
+        in_log_channel = bool(DISCORD_LOG_CHANNEL_ID and interaction.channel_id == DISCORD_LOG_CHANNEL_ID)
+        if not (in_log_channel or perms.manage_guild or perms.manage_messages):
+            await interaction.response.send_message(
+                "You need `Manage Server` or `Manage Messages` permission (or run this inside the configured log channel).",
+                ephemeral=True,
+            )
+            return
+
+        await interaction.response.defer(thinking=True, ephemeral=True)
+        result = await bot.run_watch_cycle()
+        await interaction.followup.send(result, ephemeral=True)
+
+    bot.tree.add_command(watch_group)
 
 
 def main() -> None:
     if not DISCORD_BOT_TOKEN:
         raise SystemExit("DISCORD_BOT_TOKEN is not set. Add it to your .env file before starting forever-bot.")
+
+    has_msg_intent = False
+    if WATCH_LINK_CHANNELS or WATCH_ALL_CHANNELS:
+        has_msg_intent = _check_message_content_intent_enabled(DISCORD_BOT_TOKEN)
+
+    bot = ForeverBot(enable_message_content=has_msg_intent)
+    register_commands(bot)
     bot.run(DISCORD_BOT_TOKEN)
 
 
