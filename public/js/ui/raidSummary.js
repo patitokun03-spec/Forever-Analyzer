@@ -30,8 +30,11 @@ export function isPlayerInRole(filterRole, playerRole, playerClass, playerSpec) 
     return false;
 }
 
-export function renderAllPlayersView(fightId, fightEvents, allActors, fightInfo) {
+export function renderAllPlayersView(fightId, fightEvents, allActors, fightInfo, fightParticipantIds = null) {
     const isOverall = (fightId === 'overall');
+    const activeActors = (!isOverall && fightParticipantIds)
+        ? allActors.filter(a => fightParticipantIds.has(a.id))
+        : allActors;
 
     // Fight title
     let fightTitle = 'Overall';
@@ -60,7 +63,7 @@ export function renderAllPlayersView(fightId, fightEvents, allActors, fightInfo)
     // Group players by class
     const playersByClass = {};
     CLASSES.forEach(cls => { playersByClass[cls] = []; });
-    const sorted = [...allActors].sort((a, b) => {
+    const sorted = [...activeActors].sort((a, b) => {
         const ci = CLASSES.indexOf(a.subType) - CLASSES.indexOf(b.subType);
         if (ci !== 0) return ci;
         const specA = state.detectedSpecs[a.name] || a.subType;
@@ -163,7 +166,7 @@ export function renderAllPlayersView(fightId, fightEvents, allActors, fightInfo)
     // Compact boss debuffs summary for encounter
     let debuffsBarHtml = '';
     if (!isOverall && fightInfo) {
-        const { bossDebuffs } = processRaidDebuffsAndBuffs(fightEvents, fightInfo, allActors);
+        const { bossDebuffs } = processRaidDebuffsAndBuffs(fightEvents, fightInfo, activeActors);
         const activeDebuffs = Object.values(bossDebuffs).filter(d => d.applied);
 
         let debuffChipsHtml = '';
@@ -214,7 +217,11 @@ function renderAllPlayerCard(data, player, fightInfo, isOverall, globalMaxFights
     const specIcon = SPEC_ICONS[spec] || SPEC_ICONS[player.subType] || 'inv_misc_questionmark';
     const className = player.subType;
     const fightId = state.selectedFightId;
-    const totalFights = isOverall ? globalMaxFights : Math.max(1, data.combatantInfos.length);
+    const playerFights = Math.max(1, data.combatantInfos.length);
+    const totalFights = playerFights;
+    const fightsBadgeHtml = (isOverall && globalMaxFights > 1 && playerFights < globalMaxFights)
+        ? `<span class="av-fights-badge" title="Participated in ${playerFights} of ${globalMaxFights} boss fights">${playerFights}/${globalMaxFights} fights</span>`
+        : '';
 
     // Compact buff icons (no names)
     const usedBuffs = Object.keys(BUFF_DB).filter(id =>
@@ -352,6 +359,7 @@ function renderAllPlayerCard(data, player, fightInfo, isOverall, globalMaxFights
             <div class="av-player-header">
                 <img src="/api/icon/${specIcon}.jpg" class="av-spec-icon" onerror="this.src='/api/icon/inv_misc_questionmark.jpg'">
                 <span class="av-player-name ${className}-color" style="cursor: pointer;" onclick="if(window.selectPlayer) window.selectPlayer('${player.name}')" title="Click to view details for ${player.name}">${player.name}</span>
+                ${fightsBadgeHtml}
                 ${eventsHtml}
             </div>
             <div class="av-sections">

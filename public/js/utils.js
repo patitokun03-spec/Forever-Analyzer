@@ -19,7 +19,7 @@ const CLASS_SPEC_DEFAULTS = {
     "Druid": "Druid-Balance",
 };
 
-export function detectPlayerSpec(player, combatantInfo) {
+export function detectPlayerSpec(player, combatantInfo, castIds = null) {
     if (!player) return "Unknown";
     if (player.icon) {
         const iconStr = player.icon.toLowerCase();
@@ -33,33 +33,92 @@ export function detectPlayerSpec(player, combatantInfo) {
                 // Handle WCL generic icons like "Warrior-Warrior" or "Mage-DPS"
                 const baseClass = parts[0].charAt(0).toUpperCase() + parts[0].slice(1);
                 if (CLASSES && CLASSES.includes(baseClass)) {
-                    return inferSpecFromStats(baseClass, combatantInfo);
+                    return inferSpecFromStats(baseClass, combatantInfo, castIds);
                 }
             } else if (parts.length === 1) {
                 const normalized = iconStr.charAt(0).toUpperCase() + iconStr.slice(1);
                 if (CLASSES && CLASSES.includes(normalized)) {
-                    return inferSpecFromStats(normalized, combatantInfo);
+                    return inferSpecFromStats(normalized, combatantInfo, castIds);
                 }
             }
         }
         return player.icon;
     }
     if (player.subType && CLASSES && CLASSES.includes(player.subType)) {
-        return inferSpecFromStats(player.subType, combatantInfo);
+        return inferSpecFromStats(player.subType, combatantInfo, castIds);
     }
     return player.subType || "Unknown";
 }
 
-export function inferSpecFromStats(className, info) {
+function inferSpecFromForeverSignals(className, auraIds, castIds) {
+    const hasAura = (...ids) => ids.some(id => auraIds.has(id));
+    const hasCast = (...ids) => castIds && ids.some(id => castIds.has(id));
+
+    switch (className) {
+        case "Druid":
+            if (hasAura(408248, 408258, 24907) || hasCast(9876, 2912, 24977)) return "Druid-Balance";
+            if (hasAura(1223242, 1328613, 1223246, 9634, 768) || hasCast(9881, 1235827, 9830, 1238070, 9904)) return "Druid-Feral";
+            if (hasAura(1328621) || hasCast(9841, 18562, 1238215, 408120, 9856, 9858)) return "Druid-Restoration";
+            break;
+        case "Hunter":
+            if (hasAura(1310496, 440529) || hasCast(14266, 1317257, 14271)) return "Hunter-Survival";
+            if (hasAura(415370, 415405, 1223987) || hasCast(20904, 1310786)) return "Hunter-Marksmanship";
+            if (hasAura(1223755) || hasCast(1293527, 19574)) return "Hunter-BeastMastery";
+            break;
+        case "Mage":
+            if (hasCast(1239700, 1326082, 12042)) return "Mage-Arcane";
+            if (hasCast(10207, 10151, 18809, 11129)) return "Mage-Fire";
+            if (hasCast(10181, 1240047, 1213895, 10161)) return "Mage-Frost";
+            if (hasAura(400588)) return "Mage-Arcane";
+            break;
+        case "Paladin":
+            if (hasAura(1328544, 1224697, 25780) || hasCast(1239570, 20423, 1311649, 1311656)) return "Paladin-Protection";
+            if (hasAura(1328550, 426065) || hasCast(19943, 19941, 10329, 1328548, 1311595)) return "Paladin-Holy";
+            if (hasCast(20920, 20424, 1279886)) return "Paladin-Retribution";
+            break;
+        case "Priest":
+            if (hasAura(1326159, 15473) || hasCast(18807, 1309636, 19280)) return "Priest-Shadow";
+            if (hasAura(402000) || hasCast(10929, 1240827, 10917, 10965)) return "Priest-Holy";
+            break;
+        case "Rogue":
+            if (hasAura(1224782, 1310728) || hasCast(16511, 1325758, 1325757)) return "Rogue-Subtlety";
+            if (hasCast(11294, 13877, 13750)) return "Rogue-Combat";
+            if (hasCast(53, 11281)) return "Rogue-Assassination";
+            break;
+        case "Shaman":
+            if (hasAura(1223031, 408498, 415140) || hasCast(17364)) return "Shaman-Enhancement";
+            if (hasAura(408510) || hasCast(10623, 10622, 1239243, 1239242, 8005, 10468)) return "Shaman-Restoration";
+            if (hasCast(10605, 16166)) return "Shaman-Elemental";
+            break;
+        case "Warlock":
+            if (hasAura(425464, 412732, 1243120) || hasCast(17924)) return "Warlock-Demonology";
+            if (hasCast(1316697, 18881, 18265, 1213158)) return "Warlock-Affliction";
+            if (hasCast(1213167, 17962, 18932)) return "Warlock-Destruction";
+            break;
+        case "Warrior":
+            if (hasAura(29787, 71) || hasCast(23925, 2565, 11601)) return "Warrior-Protection";
+            if (hasCast(21553, 1310222, 11585, 11574)) return "Warrior-Arms";
+            if (hasCast(23894, 12328, 1329555)) return "Warrior-Fury";
+            break;
+    }
+    return null;
+}
+
+export function inferSpecFromStats(className, info, castIds = null) {
+    if (!info && (!castIds || castIds.size === 0)) return CLASS_SPEC_DEFAULTS[className] || className;
+
+    const auraIds = new Set((info && Array.isArray(info.auras) ? info.auras : []).map(a => a.ability));
+    const foreverMatch = inferSpecFromForeverSignals(className, auraIds, castIds);
+    if (foreverMatch) return foreverMatch;
+
     if (!info) return CLASS_SPEC_DEFAULTS[className] || className;
 
-    // 1. Primary detection: WCL CombatantInfo talent tree point distribution [tree0, tree1, tree2]
+    // 1. Classic fallback: WCL CombatantInfo talent tree point distribution [tree0, tree1, tree2]
     if (Array.isArray(info.talents) && info.talents.length >= 3) {
         const t0 = info.talents[0]?.id || 0;
         const t1 = info.talents[1]?.id || 0;
         const t2 = info.talents[2]?.id || 0;
         const totalPts = t0 + t1 + t2;
-        const auraIds = new Set((info.auras || []).map(a => a.ability));
 
         if (totalPts > 0) {
             switch (className) {

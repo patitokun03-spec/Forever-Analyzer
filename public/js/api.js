@@ -3,6 +3,7 @@
 
 import { state, resetStateForAudit } from './state.js';
 import { parseLogId, detectPlayerSpec } from './utils.js';
+import { ENCOUNTER_DB, ENCOUNTER_NAME_OVERRIDES } from './gameData.js';
 import { renderFightsSidebar, renderPlayersSidebar } from './ui/sidebar.js';
 
 export async function loadDemoLog() {
@@ -61,6 +62,19 @@ export async function auditarLog() {
         }
 
         const report = res.data.reportData.report;
+        // Normalize encounter names to match Warcraft Logs display names
+        if (Array.isArray(report.fights)) {
+            report.fights.forEach(fight => {
+                const eid = fight.encounterID != null ? String(fight.encounterID) : null;
+                if (eid) {
+                    if (ENCOUNTER_NAME_OVERRIDES && ENCOUNTER_NAME_OVERRIDES[eid]) {
+                        fight.name = ENCOUNTER_NAME_OVERRIDES[eid];
+                    } else if (ENCOUNTER_DB && ENCOUNTER_DB[eid] && ENCOUNTER_DB[eid].name) {
+                        fight.name = ENCOUNTER_DB[eid].name;
+                    }
+                }
+            });
+        }
         const allActors = report.masterData.actors || [];
         const allEvents = report.events.data || [];
 
@@ -77,12 +91,21 @@ export async function auditarLog() {
         state.allActors = allActors; // all actors including NPCs/bosses for name resolution
         state.currentLogTitle = report.title;
 
+        // Collect cast spell IDs per player for Forever spec fallback detection
+        const playerCastIdsMap = {};
+        allEvents.forEach(ev => {
+            if (ev.type === 'cast' && ev.sourceID && ev.abilityGameID) {
+                if (!playerCastIdsMap[ev.sourceID]) playerCastIdsMap[ev.sourceID] = new Set();
+                playerCastIdsMap[ev.sourceID].add(ev.abilityGameID);
+            }
+        });
+
         // Pre-process: detect specs and store gear from combatantinfo events
         allEvents.forEach(ev => {
             if (ev.type === 'combatantinfo') {
                 const p = allActors.find(x => x.id === ev.sourceID);
                 if (p) {
-                    const spec = detectPlayerSpec(p, ev);
+                    const spec = detectPlayerSpec(p, ev, playerCastIdsMap[p.id] || null);
                     state.detectedSpecs[p.name] = spec;
 
                     if (ev.gear) {
@@ -100,8 +123,13 @@ export async function auditarLog() {
         report.fights.forEach(fight => {
             const combatantInfosMap = {};
             allEvents.forEach(ev => {
-                if (ev.type === 'combatantinfo' && ev.timestamp <= fight.startTime + 15000 && ev.timestamp >= fight.startTime - 180000) {
-                    combatantInfosMap[ev.sourceID] = ev;
+                if (ev.type === 'combatantinfo') {
+                    const matchesFight = ev.fight != null
+                        ? ev.fight == fight.id
+                        : (ev.timestamp <= fight.startTime + 15000 && ev.timestamp >= fight.startTime - 180000);
+                    if (matchesFight) {
+                        combatantInfosMap[ev.sourceID] = ev;
+                    }
                 }
             });
             Object.values(combatantInfosMap).forEach(ev => {

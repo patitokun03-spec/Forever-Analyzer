@@ -22,6 +22,9 @@ export function trackClassAbilities(fightEvents, player, ctx) {
                     if (!mappedEntry.icon && SPELL_DB[id]) {
                         mappedEntry.icon = SPELL_DB[id].icon;
                     }
+                    if (entry.showRanks) {
+                        mappedEntry.rankNum = index + 1;
+                    }
                     if (entry.maxRank) {
                         const currentRank = entry.maxRank - index;
                         if (index > 0) {
@@ -107,9 +110,13 @@ export function trackClassAbilities(fightEvents, player, ctx) {
                     const spellName = entry.rankString ? `${entry.name} ${entry.rankString}` : entry.name;
                     const icon = entry.icon || (SPELL_DB[sid] && SPELL_DB[sid].icon) || 'inv_misc_questionmark';
                     if (!ctx.castCounts[spellName]) {
-                        ctx.castCounts[spellName] = { count: 0, icon: icon, lowRankCount: 0 };
+                        ctx.castCounts[spellName] = { count: 0, icon: icon, lowRankCount: 0, ranks: entry.showRanks ? {} : null };
                     }
                     ctx.castCounts[spellName].count++;
+                    if (entry.showRanks && entry.rankNum != null) {
+                        if (!ctx.castCounts[spellName].ranks) ctx.castCounts[spellName].ranks = {};
+                        ctx.castCounts[spellName].ranks[entry.rankNum] = (ctx.castCounts[spellName].ranks[entry.rankNum] || 0) + 1;
+                    }
                     if (entry.topIds && !entry.topIds.includes(sid)) {
                         ctx.castCounts[spellName].lowRankCount++;
                     }

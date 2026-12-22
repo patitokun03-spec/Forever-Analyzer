@@ -3,7 +3,7 @@ import { BUFF_DB, SPELL_DB } from '../gameData.js';
 export function trackAbilities(fightEvents, player, ctx, SEAL_TO_TYPE) {
     fightEvents.forEach(ev => {
         let playerId = ev.sourceID;
-        if (ev.type === 'damage' && ev.abilityGameID === 13241) playerId = ev.targetID;
+        if (ev.type === 'damage' && ev.abilityGameID === 13241 && !ev.sourceID) playerId = ev.targetID;
         if (['applybuff', 'applybuffstack', 'refreshbuff', 'removebuff'].includes(ev.type)) playerId = ev.targetID;
         if (playerId !== player.id) return;
 
@@ -31,7 +31,7 @@ export function trackAbilities(fightEvents, player, ctx, SEAL_TO_TYPE) {
                     ctx.itemCasts._lastTimestamp[spellId] = ev.timestamp;
                 }
                 
-                if (!counted && SPELL_DB[spellId] && !SEAL_TO_TYPE[spellId] && !SPELL_DB[spellId].isInterrupt && !SPELL_DB[spellId].isMechanic && !SPELL_DB[spellId].isRes && SPELL_DB[spellId].category !== 5) {
+                if (!counted && SPELL_DB[spellId] && !SEAL_TO_TYPE[spellId] && !SPELL_DB[spellId].isInterrupt && !SPELL_DB[spellId].isMechanic && !SPELL_DB[spellId].isRes && SPELL_DB[spellId].category !== 5 && SPELL_DB[spellId].category !== 1) {
                     if (spellId !== 13241) {
                         if (!ctx.spells[spellId]) ctx.spells[spellId] = { count: 0, damage: 0 };
                         ctx.spells[spellId].count += 1;
@@ -63,7 +63,7 @@ export function trackAbilities(fightEvents, player, ctx, SEAL_TO_TYPE) {
             ctx.spells[spellId].interrupts = (ctx.spells[spellId].interrupts || 0) + 1;
             ctx.spells[spellId].count = Math.max(ctx.spells[spellId].count, ctx.spells[spellId].interrupts);
         }
-        else if (ev.type === 'damage' && (spellId === 13241 || spellId === 13240 || spellId === 10646 || spellId === 23063 || spellId === 19769 || spellId === 19784 || spellId === 19821)) {
+        else if (ev.type === 'damage' && [13241, 13240, 10646, 23063, 23000, 19769, 19784, 19821, 1269282, 1317268, 1269270, 1252554].includes(spellId)) {
             let mapId = spellId === 13241 ? 10646 : spellId;
             if (!ctx.spells[mapId]) ctx.spells[mapId] = { count: 0, damage: 0 };
             ctx.spells[mapId].damage += (ev.amount || 0) + (ev.absorbed || 0);

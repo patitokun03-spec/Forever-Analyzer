@@ -3,8 +3,8 @@
 
 import { state } from '../state.js';
 import { formatDuration } from '../utils.js';
-import { processRaidDebuffsAndBuffs } from '../processor/raidDebuffTracker.js';
-import { renderRaidSupportHtml } from './raidSupportPanel.js';
+import { processRaidDebuffsAndBuffs } from '../processor/raidDebuffTracker.js?v=3.4.1';
+import { renderRaidSupportHtml } from './raidSupportPanel.js?v=3.4.1';
 
 window.switchCastsSubtab = function(tabName) {
     const personal = document.getElementById('cdPersonalSection');
@@ -44,58 +44,60 @@ export function toggleCastsDebuffInline(playerName, fightId) {
         : null;
     const durationMs = fightInfo ? (fightInfo.endTime - fightInfo.startTime) : 0;
 
-    // Filter events for raid support
-    let fightEvents = state.currentEvents || [];
-    if (!isOverall && fightInfo) {
-        fightEvents = fightEvents.filter(ev => ev.timestamp >= (fightInfo.startTime - 15000) && ev.timestamp <= (fightInfo.endTime + 5000));
+    // ── Check if player has personal debuff/buff uptime data ────────────────
+    const debuffEntries = (castData && castData.debuffTimeline) ? Object.entries(castData.debuffTimeline) : [];
+    const validDebuffs = debuffEntries.filter(([, dlData]) =>
+        Object.entries(dlData.targets || {}).some(([, segs]) => segs.length > 0)
+    );
+    const hasPersonalUptime = validDebuffs.length > 0;
+
+    // Raid Support is ONLY computed & displayed per-encounter (never on Overall)
+    let raidSupportHtml = '';
+    if (!isOverall) {
+        let fightEvents = state.currentEvents || [];
+        if (fightInfo) {
+            fightEvents = fightEvents.filter(ev => {
+                if (ev.type === 'combatantinfo') {
+                    return ev.fight != null
+                        ? ev.fight == fightInfo.id
+                        : (ev.timestamp <= fightInfo.startTime + 15000 && ev.timestamp >= fightInfo.startTime - 180000);
+                }
+                return ev.fight != null
+                    ? ev.fight == fightInfo.id
+                    : (ev.timestamp >= (fightInfo.startTime - 15000) && ev.timestamp <= (fightInfo.endTime + 5000));
+            });
+        }
+        const player = (state.currentActors || []).find(a => a.name === playerName);
+        const playerSpec = state.detectedSpecs ? state.detectedSpecs[playerName] : null;
+        const actorsForNames = state.allActors || state.currentActors || [];
+        const raidSupportData = processRaidDebuffsAndBuffs(fightEvents, fightInfo, actorsForNames, player, playerSpec);
+        raidSupportHtml = renderRaidSupportHtml(raidSupportData);
     }
 
-    const player = (state.currentActors || []).find(a => a.name === playerName);
-    const raidSupportData = processRaidDebuffsAndBuffs(fightEvents, fightInfo, state.currentActors || [], player);
-    const raidSupportHtml = renderRaidSupportHtml(raidSupportData);
-
-    const hasPersonalData = castData && (Object.keys(castData.castCounts).length > 0 || Object.keys(castData.debuffTimeline).length > 0);
+    const defaultTab = (!isOverall && !hasPersonalUptime) ? 'raidSupport' : 'personal';
 
     let html = '<div class="cd-wrapper">';
 
-    // Subtabs: Personal Uptime vs Raid Support
-    html += `
-        <div class="cd-subtabs">
-            <button class="cd-subtab-btn active" id="btnTabPersonal" onclick="window.switchCastsSubtab('personal')">🎯 Personal Uptime</button>
-            <button class="cd-subtab-btn" id="btnTabRaidSupport" onclick="window.switchCastsSubtab('raidSupport')">🛡️ Raid Support</button>
-        </div>
-        <div id="cdPersonalSection">
-    `;
-
-    if (!hasPersonalData) {
-        html += '<div class="cd-empty">No personal rotational casts or debuffs tracked for this spec. Check the <b>Raid Support</b> tab above to see boss debuffs and raid buffs!</div>';
+    if (!isOverall) {
+        // Subtabs: Personal Uptime vs Raid Support
+        html += `
+            <div class="cd-subtabs">
+                <button class="cd-subtab-btn${defaultTab === 'personal' ? ' active' : ''}" id="btnTabPersonal" onclick="window.switchCastsSubtab('personal')">🎯 Personal Uptime</button>
+                <button class="cd-subtab-btn${defaultTab === 'raidSupport' ? ' active' : ''}" id="btnTabRaidSupport" onclick="window.switchCastsSubtab('raidSupport')">🛡️ Raid Support</button>
+            </div>
+            <div id="cdPersonalSection" style="display:${defaultTab === 'personal' ? 'block' : 'none'};">
+        `;
+    } else {
+        html += `<div id="cdPersonalSection" style="display:block;">`;
     }
 
-    // ── Section 1: Cast Counts (always shown) ────────────────────────────────
-    const castEntries = (castData && castData.castCounts) ? Object.entries(castData.castCounts) : [];
-    if (castEntries.length > 0) {
-        html += '<div class="cd-section">';
-        html += `<div class="cd-section-title">⚔️ Cast Counts${isOverall ? ' <span class="cd-overall-label">(Overall)</span>' : ''}</div>`;
-        html += '<div class="cd-spells-list">';
-        castEntries.sort((a, b) => b[1].count - a[1].count).forEach(([name, data]) => {
-            const lowRank = data.lowRankCount && data.lowRankCount > 0;
-            const lowRankBadge = lowRank
-                ? `<span class="cd-lowrank-badge" title="⚠️ ${data.lowRankCount} cast${data.lowRankCount > 1 ? 's' : ''} were sub-optimal rank!">⚠️ ${data.lowRankCount}x low rank</span>`
-                : '';
-            html += `
-                <div class="spell-item${lowRank ? ' cd-cast-warn' : ''}">
-                    <img class="spell-icon" src="/api/icon/${data.icon}.jpg" onerror="this.src='/api/icon/inv_misc_questionmark.jpg'" title="${name}">
-                    <span class="spell-name">${name}</span>
-                    <span class="spell-count">×${data.count}</span>
-                    ${lowRankBadge}
-                </div>`;
-        });
-
-        html += '</div></div>';
+    if (!hasPersonalUptime) {
+        html += isOverall
+            ? '<div class="cd-empty">No personal buff or debuff uptimes tracked for this spec.</div>'
+            : '<div class="cd-empty">No personal buff or debuff uptimes tracked for this encounter. Check the <b>Raid Support</b> tab to see active boss debuffs and raid buffs.</div>';
     }
 
-    // ── Section 2: Debuff Timeline (per-fight only) ──────────────────────────
-    const debuffEntries = (castData && castData.debuffTimeline) ? Object.entries(castData.debuffTimeline) : [];
+    // ── Debuff/Buff Uptime Timeline (Cast Counts removed — shown in Core Rotation above) ──
 
     if (isOverall) {
         if (debuffEntries.length > 0 && state.currentReport && state.currentReport.fights) {
@@ -173,10 +175,6 @@ export function toggleCastsDebuffInline(playerName, fightId) {
             }
         }
     } else {
-        const validDebuffs = debuffEntries.filter(([, dlData]) => {
-            return Object.entries(dlData.targets).some(([, segs]) => segs.length > 0);
-        });
-
         if (validDebuffs.length > 0 && durationMs > 0) {
             html += '<div class="cd-section">';
             html += '<div class="cd-section-title">🩸 Uptime</div>';
@@ -383,12 +381,14 @@ export function toggleCastsDebuffInline(playerName, fightId) {
         }
     }
 
-    html += `
-        </div>
-        <div id="cdRaidSupportSection" style="display:none;">
+    html += `</div>`;
+    if (!isOverall) {
+        html += `
+        <div id="cdRaidSupportSection" style="display:${defaultTab === 'raidSupport' ? 'block' : 'none'};">
             ${raidSupportHtml}
-        </div>
-    </div>`;
+        </div>`;
+    }
+    html += `</div>`;
 
     container.innerHTML = html;
     container.style.display = 'block';

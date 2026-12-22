@@ -5,6 +5,7 @@
    ============================================= */
 
 :root {
+    color-scheme: dark;
     --bg-main: #0b0f19;
     --bg-surface: #111726;
     --bg-surface-elevated: #172033;
@@ -556,6 +557,42 @@ h1 {
     border-radius: 3px;
     border: 1px solid #282832;
     flex-shrink: 0;
+}
+
+.player-item.player-absent {
+    opacity: 0.42;
+}
+
+.player-item.player-absent::after {
+    content: "Bench";
+    margin-left: auto;
+    font-size: 0.65rem;
+    color: #9aa5b1;
+    background: rgba(255, 255, 255, 0.06);
+    padding: 1px 5px;
+    border-radius: 3px;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.av-fights-badge {
+    font-size: 0.68rem;
+    color: #9aa5b1;
+    background: rgba(255, 255, 255, 0.06);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    padding: 1px 6px;
+    border-radius: 4px;
+    margin-left: auto;
+    white-space: nowrap;
+}
+
+.player-absent-banner {
+    margin: 18px 0;
+    padding: 16px 20px;
+    border-radius: 6px;
+    background: rgba(244, 180, 0, 0.08);
+    border: 1px solid rgba(244, 180, 0, 0.3);
+    color: #f5d061;
+    font-size: 0.92rem;
 }
 
 /* =============================================
@@ -1172,13 +1209,18 @@ div.wowhead-tooltip .iconmedium {
 .slot-18 { top: 285px; left: 10px; }
 
 /* Gear Table Rows */
+.gear-column {
+    min-width: 0;
+}
+
 .gear-table-row {
     display: flex;
     align-items: flex-start;
     padding: 2px;
     background: transparent;
     margin-bottom: 4px;
-    height: 42px;
+    min-height: 42px;
+    height: auto;
 }
 
 .gear-table-row:hover {
@@ -1218,13 +1260,15 @@ div.wowhead-tooltip .iconmedium {
     display: flex;
     flex-direction: column;
     flex: 1;
+    min-width: 0;
     justify-content: flex-start;
-    height: 100%;
     overflow: hidden;
     padding-top: 1px;
 }
 
-.gear-table-details a.gear-table-name {
+.gear-table-details .gear-table-name {
+    display: block;
+    max-width: 100%;
     text-decoration: none !important;
     font-family: 'Montserrat', sans-serif;
     font-size: 0.82rem;
@@ -1233,17 +1277,17 @@ div.wowhead-tooltip .iconmedium {
     white-space: nowrap;
     text-overflow: ellipsis;
     overflow: hidden;
-    display: flex;
-    align-items: center;
-    line-height: 1.1;
+    line-height: 1.25;
     background-image: none !important;
     padding-left: 0 !important;
 }
 
 .gear-table-name a {
-    display: flex;
-    align-items: center;
-    gap: 4px;
+    display: block;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    overflow: hidden;
+    text-decoration: none !important;
 }
 
 .item-name-no-tooltip {
@@ -1254,8 +1298,8 @@ div.wowhead-tooltip .iconmedium {
 }
 
 .gear-table-enchants {
-    margin-top: 3px;
-    font-size: 0.7rem;
+    margin-top: 2px;
+    font-size: 0.72rem;
     color: #2e7d32;
     font-weight: bold;
     white-space: nowrap;
@@ -3373,6 +3417,183 @@ div.wowhead-tooltip .iconmedium {
     font-size: 0.8rem;
     color: var(--text-muted);
     font-style: italic;
+}
+
+/* =============================================
+   DARK MODE ICON PROTECTION
+   ============================================= */
+
+html {
+    color-scheme: dark;
+}
+
+img {
+    color-scheme: only dark;
+    forced-color-adjust: none;
+}
+
+/* =============================================
+   COLLAPSIBLE SIDEBARS & TOGGLE BUTTONS
+   ============================================= */
+
+.sidebar-left {
+    transition: margin-left 0.28s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.22s ease;
+}
+
+.sidebar-right {
+    transition: margin-right 0.28s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.22s ease;
+}
+
+.sidebar-left.collapsed {
+    margin-left: -260px;
+    opacity: 0;
+    pointer-events: none;
+}
+
+.sidebar-right.collapsed {
+    margin-right: -230px;
+    opacity: 0;
+    pointer-events: none;
+}
+
+.sidebar-toggle-btn {
+    position: fixed;
+    top: 50%;
+    transform: translateY(-50%);
+    z-index: 40;
+    width: 20px;
+    height: 62px;
+    padding: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(15, 22, 36, 0.92);
+    border: 1px solid var(--border-medium);
+    color: var(--gold-primary);
+    font-size: 0.65rem;
+    line-height: 1;
+    cursor: pointer;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.55);
+    transition: left 0.28s cubic-bezier(0.4, 0, 0.2, 1), right 0.28s cubic-bezier(0.4, 0, 0.2, 1), background 0.18s ease, border-color 0.18s ease, color 0.18s ease, box-shadow 0.18s ease;
+}
+
+.sidebar-toggle-btn:hover {
+    background: rgba(28, 38, 62, 0.98);
+    border-color: var(--gold-primary);
+    color: var(--gold-bright);
+    box-shadow: 0 0 12px rgba(245, 197, 66, 0.35), 0 4px 14px rgba(0, 0, 0, 0.65);
+}
+
+.sidebar-toggle-btn:active {
+    transform: translateY(-50%);
+}
+
+.sidebar-toggle-left {
+    left: 260px;
+    border-left: none;
+    border-radius: 0 8px 8px 0;
+}
+
+.sidebar-toggle-left.collapsed {
+    left: 0;
+}
+
+.sidebar-toggle-right {
+    right: 230px;
+    border-right: none;
+    border-radius: 8px 0 0 8px;
+}
+
+.sidebar-toggle-right.collapsed {
+    right: 0;
+}
+
+/* =============================================
+   PLAYER BACK BUTTON (INLINE, SAFE WHEN COLLAPSED)
+   ============================================= */
+
+.player-back-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin-right: 12px;
+    padding: 6px 12px;
+    background: rgba(255, 255, 255, 0.08);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius: 6px;
+    color: #e2e8f0;
+    font-size: 0.85rem;
+    font-weight: 700;
+    cursor: pointer;
+    flex-shrink: 0;
+    user-select: none;
+    transition: background 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+}
+
+.player-back-btn:hover {
+    background: rgba(245, 197, 66, 0.15);
+    border-color: rgba(245, 197, 66, 0.45);
+    color: var(--gold-bright);
+}
+
+.player-back-arrow {
+    font-size: 1.05rem;
+    line-height: 1;
+}
+
+/* =============================================
+   HEALER RANK BREAKDOWN BADGE
+   ============================================= */
+
+.spell-item-ranked {
+    flex-wrap: nowrap;
+}
+
+.spell-ranks {
+    display: inline-flex;
+    align-items: center;
+    margin-left: 6px;
+    padding: 1px 6px;
+    border-radius: 4px;
+    background: rgba(56, 189, 248, 0.12);
+    border: 1px solid rgba(56, 189, 248, 0.25);
+    color: #7dd3fc;
+    font-size: 0.68rem;
+    font-weight: 700;
+    white-space: nowrap;
+    letter-spacing: 0.2px;
+}
+
+/* =============================================
+   RAID SUPPORT — PLAYER'S OWN DEBUFF HIGHLIGHT
+   ============================================= */
+
+.rs-row.rs-own {
+    border: 1px solid rgba(245, 197, 66, 0.38);
+    border-left: 3px solid var(--gold-primary);
+    background: linear-gradient(90deg, rgba(245, 197, 66, 0.11) 0%, rgba(245, 197, 66, 0.02) 100%);
+    box-shadow: 0 0 12px rgba(245, 197, 66, 0.08);
+}
+
+.rs-own-badge {
+    display: inline-flex;
+    align-items: center;
+    margin-left: 6px;
+    padding: 1px 6px;
+    border-radius: 4px;
+    background: rgba(245, 197, 66, 0.18);
+    border: 1px solid rgba(245, 197, 66, 0.5);
+    color: var(--gold-bright);
+    font-size: 0.62rem;
+    font-weight: 800;
+    letter-spacing: 0.6px;
+    text-transform: uppercase;
+    white-space: nowrap;
+}
+
+.rs-source-self {
+    color: var(--gold-bright);
+    font-weight: 700;
 }
 
 

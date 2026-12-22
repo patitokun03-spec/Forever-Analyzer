@@ -31,7 +31,7 @@ const SEAL_TO_TYPE = {
     20375: 'Command', 20915: 'Command', 20918: 'Command',
     20919: 'Command', 20920: 'Command',
     // Seal of Fury (WoW Forever Tank Taunt Seal)
-    1311649: 'Fury', 1311656: 'Fury'
+    20423: 'Fury', 1311649: 'Fury', 1311656: 'Fury'
 };
 
 export function processPlayerData(fightId, fightEvents, player) {

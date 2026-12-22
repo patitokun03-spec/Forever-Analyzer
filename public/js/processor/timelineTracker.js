@@ -54,6 +54,13 @@ export function trackTimeline(fightEvents, player, ctx) {
                 openEv.end = ev.timestamp;
                 openEv.open = false;
             }
+        } else if (ev.type === 'removedebuff' && isSource && spellId === 1318944) {
+            // Blackhand's Breadth is cast by player and applies a debuff on target; close if removed early
+            let openEv = list.slice().reverse().find(t => t.open || (t.start <= ev.timestamp && (t.end === null || t.end >= ev.timestamp)));
+            if (openEv) {
+                openEv.end = ev.timestamp;
+                openEv.open = false;
+            }
         }
     });
 
