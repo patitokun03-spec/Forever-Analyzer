@@ -14,7 +14,7 @@ except ImportError:  # Allows stdlib-only local tests for helpers and SQLite sta
 
 
 WCL_URL_RE = re.compile(
-    r"https?://(?:www\.|classic\.|fresh\.|sod\.|vanilla\.)?warcraftlogs\.com/reports/([A-Za-z0-9]{10,24})(?:[/?#\s]|$)",
+    r"https?://(?:[a-z0-9-]+\.)*warcraftlogs\.com/reports/([A-Za-z0-9]{10,24})(?:[/?#\s>]|$)",
     re.IGNORECASE,
 )
 BARE_CODE_RE = re.compile(r"^[A-Za-z0-9]{10,24}$")
