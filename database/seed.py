@@ -5,13 +5,14 @@ import os
 import sqlite3
 
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-DB_PATH = os.path.join(BASE_DIR, 'forever.sqlite')
+DB_PATH = os.environ.get("DB_PATH", os.path.join(BASE_DIR, 'forever.sqlite'))
 SCHEMA_PATH = os.path.join(BASE_DIR, 'database', 'schema.sql')
 SEED_DATA_PATH = os.path.join(BASE_DIR, 'database', 'seed_data.sql')
 
 def main():
     print(f'[Seed] Initializing SQLite database at: {DB_PATH}')
-    conn = sqlite3.connect(DB_PATH)
+    os.makedirs(os.path.dirname(os.path.abspath(DB_PATH)), exist_ok=True)
+    conn = sqlite3.connect(DB_PATH, timeout=15.0)
     cursor = conn.cursor()
 
     if os.path.exists(SCHEMA_PATH):
@@ -29,6 +30,7 @@ def main():
     else:
         print(f'[Seed] Error: {SEED_DATA_PATH} not found.')
 
+    conn.execute("PRAGMA journal_mode=WAL;")
     conn.commit()
 
     # Print summary counts

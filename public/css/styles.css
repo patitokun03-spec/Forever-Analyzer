@@ -359,11 +359,12 @@ h1 {
 }
 
 .sidebar-logo {
-    font-size: 0.95rem;
+    font-size: 0.82rem;
     font-weight: 900;
     color: var(--gold-primary);
     text-transform: uppercase;
-    letter-spacing: 1px;
+    letter-spacing: 0.6px;
+    line-height: 1.25;
     margin-bottom: 6px;
     text-shadow: 0 0 10px rgba(245, 197, 66, 0.3);
 }

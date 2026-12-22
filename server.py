@@ -16,9 +16,10 @@ from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
 PORT = int(os.environ.get("PORT", 3000))
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 PUBLIC_DIR = os.path.join(BASE_DIR, 'public')
-DB_PATH = os.path.join(BASE_DIR, 'forever.sqlite')
-ICONS_DIR = os.path.join(PUBLIC_DIR, 'assets', 'icons')
+DB_PATH = os.environ.get("DB_PATH", os.path.join(BASE_DIR, 'forever.sqlite'))
+ICONS_DIR = os.environ.get("ICONS_DIR", os.path.join(PUBLIC_DIR, 'assets', 'icons'))
 
+os.makedirs(os.path.dirname(os.path.abspath(DB_PATH)), exist_ok=True)
 os.makedirs(ICONS_DIR, exist_ok=True)
 
 # Load environment variables from .env file if present
@@ -38,9 +39,39 @@ if os.path.exists(ENV_PATH):
         print(f"[Server] Note: could not load .env: {e}")
 
 def get_db():
-    conn = sqlite3.connect(DB_PATH)
+    conn = sqlite3.connect(DB_PATH, timeout=15.0)
+    conn.execute("PRAGMA busy_timeout = 15000;")
     conn.row_factory = sqlite3.Row
     return conn
+
+def ensure_db_initialized():
+    """Ensure SQLite database directory, schema, seed data, and WAL mode are ready."""
+    os.makedirs(os.path.dirname(os.path.abspath(DB_PATH)), exist_ok=True)
+    needs_seed = not os.path.exists(DB_PATH)
+    if not needs_seed:
+        try:
+            conn = get_db()
+            row = conn.execute(
+                "SELECT name FROM sqlite_master WHERE type='table' AND name='classes'"
+            ).fetchone()
+            conn.close()
+            if not row:
+                needs_seed = True
+        except Exception:
+            needs_seed = True
+
+    if needs_seed:
+        seed_script = os.path.join(BASE_DIR, 'database', 'seed.py')
+        if os.path.exists(seed_script):
+            import runpy
+            runpy.run_path(seed_script, run_name='__main__')
+
+    try:
+        conn = get_db()
+        conn.execute("PRAGMA journal_mode=WAL;")
+        conn.close()
+    except Exception as e:
+        print(f"[Server] Note: could not enable WAL mode: {e}")
 
 # ── WCL GRAPHQL ENGINE & CACHE ──────────────────────────────────────────────
 
@@ -165,6 +196,17 @@ class ForeverHandler(SimpleHTTPRequestHandler):
     def do_GET(self):
         parsed = urllib.parse.urlparse(self.path)
         path = parsed.path
+
+        # 0. Health Check
+        if path == '/health':
+            try:
+                conn = get_db()
+                conn.execute('SELECT 1').fetchone()
+                conn.close()
+                self.send_json_response({"status": "ok", "db": "ok"})
+            except Exception as e:
+                self.send_json_response({"status": "error", "error": str(e)}, status=500)
+            return
 
         # 1. API: Classes & Specs
         if path == '/api/data/classes':
@@ -610,6 +652,7 @@ class ThreadedForeverServer(ThreadingHTTPServer):
     request_queue_size = 128
 
 def run():
+    ensure_db_initialized()
     server_address = ('', PORT)
     httpd = ThreadedForeverServer(server_address, ForeverHandler)
     print(f"[WoW Forever] Threaded server running on http://localhost:{PORT}")

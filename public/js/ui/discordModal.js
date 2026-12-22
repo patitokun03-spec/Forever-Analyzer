@@ -117,7 +117,7 @@ export async function sendToWebhookProfile(id) {
     const reportUrl = `${window.location.origin}/report/${logId}`;
     const msg = {
         embeds: [{
-            title: "⚔️ WoW Forever Log Analyzer - Audit",
+            title: "⚔️ Forever Slacker Tracker - Audit",
             description: `${state.currentLogTitle || logId}\n\n📊 [**View Full Audit**](${reportUrl})\n📜 [**Original Report**](${reportUrl})`,
             color: 13938487
         }]

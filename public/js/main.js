@@ -12,7 +12,7 @@ import {
     showWebhookForm, hideWebhookForm, saveWebhookProfile,
     sendToWebhookProfile, editWebhookProfile, deleteWebhookProfile, 
     enviarADiscord, closeDiscordModal 
-} from './ui/modals.js?v=3.4.1';
+} from './ui/modals.js?v=3.4.2';
 // Inactive / future module (Compare View) - cleanly deactivated per architecture audit:
 /*
 import { 
@@ -367,7 +367,7 @@ async function init() {
         window.open('https://github.com/patitokun03-spec/FOREVER', '_blank');
     });
 
-    console.log('[Forever Logs] App initialized successfully');
+    console.log('[Forever Slacker Tracker] App initialized successfully');
 }
 
 // Start the app

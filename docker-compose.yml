@@ -1,0 +1,45 @@
+services:
+  forever-web:
+    build: .
+    container_name: forever-web
+    restart: unless-stopped
+    ports:
+      - "${WEB_BIND_HOST:-127.0.0.1}:${PORT:-3000}:3000"
+    env_file:
+      - .env
+    environment:
+      PORT: "3000"
+      DB_PATH: /app/data/forever.sqlite
+      ICONS_DIR: /app/public/assets/icons
+    volumes:
+      - ./data/web:/app/data
+      - ./public/assets/icons:/app/public/assets/icons
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:3000/health', timeout=3).read()"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
+    networks:
+      - forever-net
+
+  forever-bot:
+    build: ./bot
+    container_name: forever-bot
+    restart: unless-stopped
+    depends_on:
+      forever-web:
+        condition: service_healthy
+    env_file:
+      - .env
+    environment:
+      INTERNAL_WEB_URL: http://forever-web:3000
+      BOT_DB_PATH: /app/data/bot_state.sqlite
+    volumes:
+      - ./data/bot:/app/data
+    networks:
+      - forever-net
+
+networks:
+  forever-net:
+    driver: bridge
