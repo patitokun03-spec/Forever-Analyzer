@@ -52,8 +52,11 @@ def extract_log_ids_from_message(text: str) -> List[str]:
     return codes
 
 
+CORE_ENCHANT_SLOTS = (0, 2, 4, 6, 7, 8, 9, 14, 15)  # Head, Shoulder, Chest, Legs, Feet, Wrist, Hands, Back, MainHand
+
+
 def summarize_report(audit_payload: Dict[str, Any]) -> Dict[str, Any]:
-    """Build a compact summary dictionary from a /api/audit JSON response."""
+    """Build a rich audit summary dictionary from a /api/audit JSON response."""
     report = (
         audit_payload.get("data", {})
         .get("reportData", {})
@@ -66,51 +69,156 @@ def summarize_report(audit_payload: Dict[str, Any]) -> Dict[str, Any]:
             "boss_kills": 0,
             "boss_wipes": 0,
             "killed_bosses": [],
+            "boss_encounters": [],
             "player_count": 0,
             "event_count": 0,
             "duration_ms": 0,
+            "boss_duration_ms": 0,
+            "raid_span_ms": 0,
+            "total_deaths": 0,
+            "top_deaths": [],
+            "interrupt_count": 0,
+            "battle_res_count": 0,
+            "missing_enchant_total": 0,
+            "players_missing_enchants": 0,
+            "top_missing_enchants": [],
+            "checked_gear_players": 0,
         }
 
     fights = report.get("fights") or []
     actors = (report.get("masterData") or {}).get("actors") or []
     events = (report.get("events") or {}).get("data") or []
 
+    actor_names: Dict[int, str] = {}
+    player_actor_ids = set()
+    for actor in actors:
+        if not isinstance(actor, dict):
+            continue
+        aid = actor.get("id")
+        if aid is None:
+            continue
+        actor_names[aid] = actor.get("name") or f"Player #{aid}"
+        if actor.get("type") == "Player":
+            player_actor_ids.add(aid)
+
     boss_kills = 0
     boss_wipes = 0
     killed_bosses: List[str] = []
     killed_seen = set()
+    boss_map: Dict[str, Dict[str, Any]] = {}
+    boss_windows: List[Tuple[int, int]] = []
     duration_ms = 0
+    boss_duration_ms = 0
+    min_start: Optional[int] = None
+    max_end: Optional[int] = None
 
     for fight in fights:
         if not isinstance(fight, dict):
             continue
         start = fight.get("startTime") or 0
         end = fight.get("endTime") or 0
+        fight_dur = max(0, end - start) if end > start else 0
+        duration_ms += fight_dur
+
         if end > start:
-            duration_ms += end - start
+            min_start = start if min_start is None else min(min_start, start)
+            max_end = end if max_end is None else max(max_end, end)
 
         encounter_id = fight.get("encounterID") or 0
         if encounter_id:
+            boss_duration_ms += fight_dur
+            if end > start:
+                boss_windows.append((start, end))
+            boss_name = fight.get("name") or f"Encounter {encounter_id}"
+            entry = boss_map.setdefault(
+                boss_name,
+                {"name": boss_name, "killed": False, "kills": 0, "wipes": 0, "kill_ms": None},
+            )
             if fight.get("kill"):
                 boss_kills += 1
-                boss_name = fight.get("name") or f"Encounter {encounter_id}"
+                entry["killed"] = True
+                entry["kills"] += 1
+                if fight_dur > 0:
+                    entry["kill_ms"] = (
+                        fight_dur
+                        if entry["kill_ms"] is None
+                        else min(entry["kill_ms"], fight_dur)
+                    )
                 if boss_name not in killed_seen:
                     killed_seen.add(boss_name)
                     killed_bosses.append(boss_name)
             else:
                 boss_wipes += 1
+                entry["wipes"] += 1
+
+    raid_span_ms = (max_end - min_start) if (min_start is not None and max_end is not None and max_end > min_start) else 0
+    boss_encounters = list(boss_map.values())
 
     combatant_ids = {
         ev.get("sourceID")
         for ev in events
         if isinstance(ev, dict) and ev.get("type") == "combatantinfo" and ev.get("sourceID") is not None
     }
-    if combatant_ids:
-        player_count = len(combatant_ids)
-    else:
-        player_count = sum(
-            1 for a in actors if isinstance(a, dict) and a.get("type") == "Player"
-        )
+    raid_player_ids = combatant_ids if combatant_ids else player_actor_ids
+    player_count = len(raid_player_ids)
+
+    def _in_boss_window(ts: int) -> bool:
+        if not boss_windows:
+            return True
+        return any(s <= ts <= e for s, e in boss_windows)
+
+    death_counts: Dict[str, int] = {}
+    total_deaths = 0
+    interrupt_count = 0
+    battle_res_count = 0
+    missing_enchants_by_player: Dict[str, int] = {}
+    inspected_players = set()
+
+    for ev in events:
+        if not isinstance(ev, dict):
+            continue
+        ev_type = ev.get("type")
+        ts = ev.get("timestamp") or 0
+
+        if ev_type == "death":
+            tid = ev.get("targetID")
+            if tid in raid_player_ids and _in_boss_window(ts):
+                total_deaths += 1
+                pname = actor_names.get(tid, f"Player #{tid}")
+                death_counts[pname] = death_counts.get(pname, 0) + 1
+        elif ev_type == "interrupt":
+            sid = ev.get("sourceID")
+            if sid in raid_player_ids:
+                interrupt_count += 1
+        elif ev_type == "resurrect":
+            sid = ev.get("sourceID")
+            if sid in raid_player_ids:
+                battle_res_count += 1
+        elif ev_type == "combatantinfo":
+            sid = ev.get("sourceID")
+            gear = ev.get("gear")
+            if sid in raid_player_ids and sid not in inspected_players and isinstance(gear, list) and gear:
+                inspected_players.add(sid)
+                missing = 0
+                for slot_idx in CORE_ENCHANT_SLOTS:
+                    if slot_idx >= len(gear):
+                        continue
+                    item = gear[slot_idx]
+                    if not isinstance(item, dict) or not item.get("id"):
+                        continue
+                    perm_ench = item.get("permanentEnchant") or item.get("enchant") or 0
+                    if not perm_ench:
+                        missing += 1
+                if missing > 0:
+                    pname = actor_names.get(sid, f"Player #{sid}")
+                    missing_enchants_by_player[pname] = missing
+
+    top_deaths = sorted(death_counts.items(), key=lambda x: (-x[1], x[0].lower()))[:3]
+    top_missing_enchants = sorted(
+        missing_enchants_by_player.items(),
+        key=lambda x: (-x[1], x[0].lower()),
+    )[:3]
+    missing_enchant_total = sum(missing_enchants_by_player.values())
 
     zone_obj = report.get("zone") or {}
     zone_name = zone_obj.get("name") if isinstance(zone_obj, dict) else str(zone_obj)
@@ -121,9 +229,20 @@ def summarize_report(audit_payload: Dict[str, Any]) -> Dict[str, Any]:
         "boss_kills": boss_kills,
         "boss_wipes": boss_wipes,
         "killed_bosses": killed_bosses,
+        "boss_encounters": boss_encounters,
         "player_count": player_count,
         "event_count": len(events),
         "duration_ms": duration_ms,
+        "boss_duration_ms": boss_duration_ms,
+        "raid_span_ms": raid_span_ms,
+        "total_deaths": total_deaths,
+        "top_deaths": top_deaths,
+        "interrupt_count": interrupt_count,
+        "battle_res_count": battle_res_count,
+        "missing_enchant_total": missing_enchant_total,
+        "players_missing_enchants": len(missing_enchants_by_player),
+        "top_missing_enchants": top_missing_enchants,
+        "checked_gear_players": len(inspected_players),
     }
 
 

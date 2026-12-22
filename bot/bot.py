@@ -140,51 +140,128 @@ wcl_client = WCLClient(
 GOLD_COLOR = 0xD4AF37
 
 
+def _format_fight_time(duration_ms: int) -> str:
+    total_sec = max(0, int(duration_ms // 1000))
+    minutes, seconds = divmod(total_sec, 60)
+    return f"{minutes}:{seconds:02d}"
+
+
 def build_report_embed(
     log_id: str,
     summary: Dict[str, Any],
     source_label: str = "Manual Audit",
 ) -> Tuple[discord.Embed, discord.ui.View]:
-    """Create a rich dark-gold Discord embed and link buttons for a cached report."""
+    """Create a rich raid-audit Discord embed and link buttons for a cached report."""
     report_url = f"{PUBLIC_BASE_URL}/report/{log_id}"
+    wcl_url = f"https://forever.warcraftlogs.com/reports/{log_id}"
+    crest_url = f"{PUBLIC_BASE_URL}/images/forever_crest.jpg?v=3.4.3"
     is_demo = log_id.lower() == "demo"
 
+    kills = int(summary.get("boss_kills") or 0)
+    wipes = int(summary.get("boss_wipes") or 0)
+    if kills > 0 and wipes == 0:
+        embed_color = 0xF1C40F
+    elif kills == 0 and wipes > 0:
+        embed_color = 0xE74C3C
+    else:
+        embed_color = GOLD_COLOR
+
+    zone = summary.get("zone") or "Unknown Zone"
+    player_count = int(summary.get("player_count") or 0)
+    span_ms = int(summary.get("raid_span_ms") or summary.get("duration_ms") or 0)
+    dur_label = _format_duration(span_ms) if span_ms > 0 else "N/A"
+
+    link_line = f"🔗 [**Open Full Slacker Audit**]({report_url})"
+    if not is_demo:
+        link_line += f" · [**Warcraft Logs**]({wcl_url})"
+
     embed = discord.Embed(
-        title=summary.get("title") or f"Report {log_id}",
+        title=f"⚔️ {summary.get('title') or f'Report {log_id}'}",
         url=report_url,
-        description="Cached and ready to inspect on **Forever Slacker Tracker**.",
-        color=GOLD_COLOR,
+        description=(
+            f"📍 **{zone}** · 👥 **{player_count} raiders** · ⏱️ **{dur_label}**\n"
+            f"{link_line}"
+        ),
+        color=embed_color,
         timestamp=datetime.datetime.now(datetime.timezone.utc),
     )
-
-    embed.add_field(name="Zone", value=summary.get("zone") or "Unknown", inline=True)
-    embed.add_field(
-        name="Bosses",
-        value=f"{summary.get('boss_kills', 0)} kills / {summary.get('boss_wipes', 0)} wipes",
-        inline=True,
+    embed.set_author(
+        name="Forever Slacker Tracker · Raid Audit",
+        url=PUBLIC_BASE_URL,
+        icon_url=crest_url,
     )
-    embed.add_field(name="Players", value=str(summary.get("player_count", 0)), inline=True)
+    embed.set_thumbnail(url=crest_url)
 
-    duration_ms = int(summary.get("duration_ms") or 0)
-    if duration_ms > 0:
-        embed.add_field(name="Combat Time", value=_format_duration(duration_ms), inline=True)
+    # 3-column summary row
+    if kills > 0 and wipes == 0:
+        boss_val = f"**{kills}** kill{'s' if kills != 1 else ''}\nClean clear ✨"
+    elif kills > 0 or wipes > 0:
+        boss_val = f"**{kills}** kill{'s' if kills != 1 else ''}\n**{wipes}** wipe{'s' if wipes != 1 else ''}"
+    else:
+        boss_val = "Trash / No bosses"
+    embed.add_field(name="🏆 Boss Progress", value=boss_val, inline=True)
 
-    embed.add_field(name="Report ID", value=f"`{log_id}`", inline=True)
-    embed.add_field(name="Events Cached", value=f"{summary.get('event_count', 0):,}", inline=True)
+    deaths = int(summary.get("total_deaths") or 0)
+    kicks = int(summary.get("interrupt_count") or 0)
+    bres = int(summary.get("battle_res_count") or 0)
+    combat_val = f"**{deaths}** deaths · **{kicks}** kicks"
+    if bres > 0:
+        combat_val += f"\n**{bres}** battle res"
+    embed.add_field(name="💀 Deaths & Cuts", value=combat_val, inline=True)
 
-    killed_bosses = summary.get("killed_bosses") or []
-    if killed_bosses:
-        boss_preview = ", ".join(killed_bosses[:8])
-        if len(killed_bosses) > 8:
-            boss_preview += f" (+{len(killed_bosses) - 8} more)"
-        embed.add_field(name="Defeated Bosses", value=boss_preview, inline=False)
+    checked_gear = int(summary.get("checked_gear_players") or 0)
+    missing_total = int(summary.get("missing_enchant_total") or 0)
+    missing_players = int(summary.get("players_missing_enchants") or 0)
+    if checked_gear == 0:
+        ench_val = "No gear data"
+    elif missing_total == 0:
+        ench_val = "✅ All core slots enchanted"
+    else:
+        ench_val = f"**{missing_total}** missing\n({missing_players} player{'s' if missing_players != 1 else ''})"
+    embed.add_field(name="🚨 Enchant Audit", value=ench_val, inline=True)
 
-    embed.set_footer(text=f"Forever Slacker Tracker · {source_label}")
+    # Per-boss breakdown
+    boss_encounters = summary.get("boss_encounters") or []
+    if boss_encounters:
+        lines: List[str] = []
+        for enc in boss_encounters[:10]:
+            bname = enc.get("name", "Boss")
+            bwipes = int(enc.get("wipes") or 0)
+            kill_ms = enc.get("kill_ms")
+            if enc.get("killed"):
+                meta_parts = []
+                if kill_ms:
+                    meta_parts.append(_format_fight_time(int(kill_ms)))
+                if bwipes > 0:
+                    meta_parts.append(f"{bwipes}w")
+                meta = f" *({' · '.join(meta_parts)})*" if meta_parts else ""
+                lines.append(f"✅ **{bname}**{meta}")
+            else:
+                lines.append(f"❌ **{bname}** *({bwipes}w)*")
+        if len(boss_encounters) > 10:
+            lines.append(f"*…and {len(boss_encounters) - 10} more encounters*")
+        enc_text = "\n".join(lines)[:1000]
+        embed.add_field(name="📋 Encounters", value=enc_text, inline=False)
+
+    # Slacker Radar
+    radar_lines: List[str] = []
+    top_missing = summary.get("top_missing_enchants") or []
+    if top_missing:
+        missing_str = ", ".join(f"**{name}** ({cnt})" for name, cnt in top_missing)
+        radar_lines.append(f"🔧 **Missing Enchants:** {missing_str}")
+    top_deaths = summary.get("top_deaths") or []
+    if top_deaths:
+        deaths_str = ", ".join(f"**{name}** (×{cnt})" for name, cnt in top_deaths)
+        radar_lines.append(f"⚰️ **Most Deaths:** {deaths_str}")
+    if radar_lines:
+        embed.add_field(name="🕵️ Slacker Radar", value="\n".join(radar_lines)[:1000], inline=False)
+
+    embed.set_footer(text=f"Forever Slacker Tracker · {source_label} · Report {log_id}")
 
     view = discord.ui.View()
     view.add_item(
         discord.ui.Button(
-            label="Open Slacker Tracker",
+            label="🔍 Open Slacker Tracker",
             url=report_url,
             style=discord.ButtonStyle.link,
         )
@@ -192,8 +269,8 @@ def build_report_embed(
     if not is_demo:
         view.add_item(
             discord.ui.Button(
-                label="Warcraft Logs",
-                url=f"https://forever.warcraftlogs.com/reports/{log_id}",
+                label="📜 Warcraft Logs",
+                url=wcl_url,
                 style=discord.ButtonStyle.link,
             )
         )
