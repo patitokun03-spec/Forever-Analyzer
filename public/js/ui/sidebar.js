@@ -16,6 +16,7 @@ const BOSS_TO_RAID = {
     'Ragnaros': 'Molten Core',
     // Onyxia
     'Onyxia': "Onyxia's Lair",
+    'Onyxia Normal': "Onyxia's Lair",
     // Blackwing Lair
     'Razorgore the Untamed': 'Blackwing Lair',
     'Vaelastrasz the Corrupt': 'Blackwing Lair',
@@ -73,8 +74,11 @@ const BOSS_TO_RAID = {
     'Old Gloomlurker': 'Hyjal Summit',
     'Time-Lost Battalion': 'Hyjal Summit',
     'Sylvestris Dusksong': 'Hyjal Summit',
+    'Sylvestris and Stormwraith': 'Hyjal Summit',
     'Anara Chillwind': 'Hyjal Summit',
+    'Priestess of the Eclipse': 'Hyjal Summit',
     'Elder Minderel': 'Hyjal Summit',
+    "The Restoration of Ala'ro": 'Hyjal Summit',
     'Tracker Stillwind': 'Hyjal Summit',
     'Ancient of Decay': 'Hyjal Summit',
     'Gharalis the Abyssal': 'Hyjal Summit',

@@ -154,13 +154,15 @@ export function renderPlayerView(data, player, fightInfo, isAbsent = false) {
     state.castsDebuffDB[fightId][player.name] = { castCounts: data.castCounts, debuffTimeline: data.debuffTimeline, targetLifespans: data.targetLifespans };
 
     const hasCastData = data.castCounts && Object.keys(data.castCounts).length > 0;
-    const hasDebuffData = data.debuffTimeline && Object.keys(data.debuffTimeline).length > 0;
+    const hasDebuffData = data.debuffTimeline && Object.keys(data.debuffTimeline).some(k => Object.values(data.debuffTimeline[k].targets || {}).some(segs => segs.length > 0));
     let castsBtnHtml = '';
-    if (!isOverall || hasCastData || hasDebuffData) {
+    if (!isOverall) {
         castsBtnHtml = `<button class="inspect-btn casts-btn" onclick="window.toggleCastsDebuffInline('${safeName}', '${fightId}')">🎯 Uptime & Raid Support</button>`;
+    } else if (hasDebuffData) {
+        castsBtnHtml = `<button class="inspect-btn casts-btn" onclick="window.toggleCastsDebuffInline('${safeName}', '${fightId}')">🎯 Personal Uptime</button>`;
     }
 
-    // === CORE ROTATION (Cast Counts) ===
+    // === CORE ROTATION (Cast Counts + Optional Healer Rank Breakdown) ===
     const castEntries = data.castCounts ? Object.entries(data.castCounts) : [];
     let coreRotationHtml = '';
     if (castEntries.length > 0) {
@@ -170,10 +172,19 @@ export function renderPlayerView(data, player, fightInfo, isAbsent = false) {
                 const lowRankBadge = (cData.lowRankCount && cData.lowRankCount > 0)
                     ? `<span class="cd-lowrank-badge" title="⚠️ ${cData.lowRankCount} sub-optimal rank cast(s)">⚠️ ${cData.lowRankCount}x</span>`
                     : '';
-                return `<div class="spell-item" title="${name}: ${cData.count} casts">
+                let ranksHtml = '';
+                let titleText = `${name}: ${cData.count} casts`;
+                if (cData.ranks && Object.keys(cData.ranks).length > 0) {
+                    const sortedRanks = Object.entries(cData.ranks).sort((a, b) => Number(a[0]) - Number(b[0]));
+                    const rankParts = sortedRanks.map(([rk, cnt]) => `R${rk}: ${cnt}`);
+                    ranksHtml = `<span class="spell-ranks">${rankParts.join(' · ')}</span>`;
+                    titleText += ` (${sortedRanks.map(([rk, cnt]) => `Rank ${rk}: ${cnt}`).join(', ')})`;
+                }
+                return `<div class="spell-item${ranksHtml ? ' spell-item-ranked' : ''}" title="${titleText}">
                     <img class="spell-icon" src="/api/icon/${cData.icon}.jpg" onerror="this.src='/api/icon/inv_misc_questionmark.jpg'">
                     <span class="spell-name">${name}</span>
                     <span class="spell-count">x${cData.count}</span>
+                    ${ranksHtml}
                     ${lowRankBadge}
                 </div>`;
             }).join('');
@@ -256,9 +267,9 @@ export function renderPlayerView(data, player, fightInfo, isAbsent = false) {
     return `
         <div class="player-view">
             <div class="player-view-header">
-                <div style="position: absolute; left: -85px; top: 16px; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; color: #ddd; font-size: 1rem; font-weight: bold; padding: 6px 12px; background: rgba(255,255,255,0.08); border-radius: 6px; user-select: none; transition: background 0.2s;" onmouseover="this.style.background='rgba(255,255,255,0.15)'" onmouseout="this.style.background='rgba(255,255,255,0.08)'" onclick="if(window.selectPlayer) window.selectPlayer('__ALL__')" title="Back to All Players">
-                    <span style="margin-right: 6px; font-size: 1.2rem; line-height: 1;">&#8592;</span> All
-                </div>
+                <button type="button" class="player-back-btn" onclick="if(window.selectPlayer) window.selectPlayer('__ALL__')" title="Back to All Players">
+                    <span class="player-back-arrow">&#8592;</span> All
+                </button>
                 <img src="/api/icon/${specIcon}.jpg" class="player-view-spec-icon" onerror="this.src='/api/icon/inv_misc_questionmark.jpg'">
                 <span class="player-view-name ${className}-color">${player.name}</span>
                 <div class="player-view-right">

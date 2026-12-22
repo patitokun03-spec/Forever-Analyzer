@@ -23,7 +23,7 @@ window.auditarLog = function() {
 </script>
 
     <!-- Master Application Script (Module) -->
-    <script type="module" src="/js/main.js?v=3.3.0"></script>
+    <script type="module" src="/js/main.js?v=3.4.1"></script>
 
     <!-- Google tag (gtag.js) -->
     <script async src="https://www.googletagmanager.com/gtag/js?id=G-7P3JK2357E"></script>
@@ -45,8 +45,9 @@ window.auditarLog = function() {
     <meta property="og:title" content="WoW Forever Log Analyzer">
     <meta property="og:description" content="Detailed combat analysis, rotations, and raid audit for WoW Forever">
     <meta name="theme-color" content="#d4af37">
+    <meta name="color-scheme" content="dark">
     <title>FOREVER LOGS · WoW Forever Combat Log Analyzer</title>
-    <link rel="stylesheet" href="/css/styles.css?v=3.3.0">
+    <link rel="stylesheet" href="/css/styles.css?v=3.4.1">
     <link rel="icon" type="image/jpeg" href="/images/forever_crest.jpg">
 </head>
 
@@ -111,6 +112,9 @@ window.auditarLog = function() {
             </div>
         </aside>
 
+        <!-- LEFT SIDEBAR TOGGLE -->
+        <button type="button" id="toggleSidebarLeftBtn" class="sidebar-toggle-btn sidebar-toggle-left" onclick="window.toggleSidebar('left')" title="Hide Encounters" aria-label="Toggle Encounters panel">◀</button>
+
         <!-- LOADING OVERLAY -->
         <div id="loadingOverlay" class="loading-overlay" style="display:none;">
             <div class="loading-content">
@@ -131,6 +135,9 @@ window.auditarLog = function() {
                 </div>
             </div>
         </main>
+
+        <!-- RIGHT SIDEBAR TOGGLE -->
+        <button type="button" id="toggleSidebarRightBtn" class="sidebar-toggle-btn sidebar-toggle-right" onclick="window.toggleSidebar('right')" title="Hide Players" aria-label="Toggle Players panel">▶</button>
 
         <!-- RIGHT SIDEBAR — PLAYERS -->
         <aside class="sidebar sidebar-right" id="sidebarRight">

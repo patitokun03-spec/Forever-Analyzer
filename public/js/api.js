@@ -3,6 +3,7 @@
 
 import { state, resetStateForAudit } from './state.js';
 import { parseLogId, detectPlayerSpec } from './utils.js';
+import { ENCOUNTER_DB, ENCOUNTER_NAME_OVERRIDES } from './gameData.js';
 import { renderFightsSidebar, renderPlayersSidebar } from './ui/sidebar.js';
 
 export async function loadDemoLog() {
@@ -61,6 +62,19 @@ export async function auditarLog() {
         }
 
         const report = res.data.reportData.report;
+        // Normalize encounter names to match Warcraft Logs display names
+        if (Array.isArray(report.fights)) {
+            report.fights.forEach(fight => {
+                const eid = fight.encounterID != null ? String(fight.encounterID) : null;
+                if (eid) {
+                    if (ENCOUNTER_NAME_OVERRIDES && ENCOUNTER_NAME_OVERRIDES[eid]) {
+                        fight.name = ENCOUNTER_NAME_OVERRIDES[eid];
+                    } else if (ENCOUNTER_DB && ENCOUNTER_DB[eid] && ENCOUNTER_DB[eid].name) {
+                        fight.name = ENCOUNTER_DB[eid].name;
+                    }
+                }
+            });
+        }
         const allActors = report.masterData.actors || [];
         const allEvents = report.events.data || [];
 

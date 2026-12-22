@@ -12,7 +12,7 @@ import {
     showWebhookForm, hideWebhookForm, saveWebhookProfile,
     sendToWebhookProfile, editWebhookProfile, deleteWebhookProfile, 
     enviarADiscord, closeDiscordModal 
-} from './ui/modals.js';
+} from './ui/modals.js?v=3.4.1';
 // Inactive / future module (Compare View) - cleanly deactivated per architecture audit:
 /*
 import { 
@@ -38,6 +38,36 @@ function goBackToLanding() {
     resetStateForLanding();
     document.getElementById('btnDiscord').style.display = 'none';
     window.history.pushState({}, '', '/');
+}
+
+// === COLLAPSIBLE SIDEBARS ===
+
+function applySidebarState(side, collapsed) {
+    const isLeft = side === 'left';
+    const sidebar = document.getElementById(isLeft ? 'sidebarLeft' : 'sidebarRight');
+    const btn = document.getElementById(isLeft ? 'toggleSidebarLeftBtn' : 'toggleSidebarRightBtn');
+    if (!sidebar || !btn) return;
+
+    sidebar.classList.toggle('collapsed', collapsed);
+    btn.classList.toggle('collapsed', collapsed);
+    if (isLeft) {
+        btn.textContent = collapsed ? '▶' : '◀';
+        btn.title = collapsed ? 'Show Encounters' : 'Hide Encounters';
+    } else {
+        btn.textContent = collapsed ? '◀' : '▶';
+        btn.title = collapsed ? 'Show Players' : 'Hide Players';
+    }
+}
+
+function toggleSidebar(side) {
+    const isLeft = side === 'left';
+    const sidebar = document.getElementById(isLeft ? 'sidebarLeft' : 'sidebarRight');
+    if (!sidebar) return;
+    const nextCollapsed = !sidebar.classList.contains('collapsed');
+    applySidebarState(side, nextCollapsed);
+    try {
+        localStorage.setItem(isLeft ? 'forever_sidebar_left_collapsed' : 'forever_sidebar_right_collapsed', nextCollapsed ? '1' : '0');
+    } catch (e) { /* ignore storage errors */ }
 }
 
 // === URL STATE MANAGEMENT ===
@@ -182,6 +212,7 @@ window.selectFight = selectFight;
 window.selectPlayer = selectPlayer;
 window.toggleAllViewFilter = toggleAllViewFilter;
 window.renderMainContent = renderMainContent;
+window.toggleSidebar = toggleSidebar;
 
 // Modals
 window.toggleGearInline = toggleGearInline;
@@ -213,6 +244,12 @@ window.updateURL = updateURL;
 // === INITIALIZATION ===
 
 async function init() {
+    // 0. Restore collapsible sidebar state from localStorage
+    try {
+        if (localStorage.getItem('forever_sidebar_left_collapsed') === '1') applySidebarState('left', true);
+        if (localStorage.getItem('forever_sidebar_right_collapsed') === '1') applySidebarState('right', true);
+    } catch (e) { /* ignore storage errors */ }
+
     // 1. Load game data from SQLite API
     await initGameData();
 

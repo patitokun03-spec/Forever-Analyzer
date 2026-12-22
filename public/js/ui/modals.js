@@ -2,7 +2,7 @@
 // Re-exports from modular modal and inspector components
 
 export { toggleGearInline, closeGearModal } from './gearInspector.js';
-export { toggleCastsDebuffInline } from './castsDebuffPanel.js';
+export { toggleCastsDebuffInline } from './castsDebuffPanel.js?v=3.4.1';
 export { toggleTimelineInline, generateTimelineHTML } from './timelinePanel.js';
 export { 
     getWebhookProfiles, 

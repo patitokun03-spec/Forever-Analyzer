@@ -69,8 +69,6 @@ def get_wcl_filter_spell_ids():
         20484, 21849, 21850,
         # Classic 60 & Forever Engineering Explosives
         13241,  # Goblin Sapper Charge
-        13240,  # Goblin Sapper Charge (Cast)
-        10646,  # Goblin Sapper Charge (Item)
         23063,  # Dense Dynamite
         23000,  # Ez-Thro Dynamite II
         19769,  # Thorium Grenade
@@ -159,7 +157,9 @@ class ForeverHandler(SimpleHTTPRequestHandler):
     def end_headers(self):
         path = urllib.parse.urlparse(self.path).path.lower()
         if path == '/' or path.startswith('/report/') or path.endswith(('.js', '.css', '.html')):
-            self.send_header('Cache-Control', 'no-cache, must-revalidate')
+            self.send_header('Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0')
+            self.send_header('Pragma', 'no-cache')
+            self.send_header('Expires', '0')
         super().end_headers()
 
     def do_GET(self):
@@ -250,7 +250,7 @@ class ForeverHandler(SimpleHTTPRequestHandler):
                     return
 
             # Check SQLite cache
-            cache_key = f'v5_{log_id}'
+            cache_key = f'v6_{log_id}'
             cached = self.get_cached_log(cache_key)
             if cached and not body.get('bypassCache'):
                 print(f"[Server] Cache HIT for {log_id}")
@@ -282,7 +282,7 @@ class ForeverHandler(SimpleHTTPRequestHandler):
                 # Split tracked spell IDs into compact chunks of <= 450 IDs each.
                 CHUNK_SIZE = 450
                 chunks = [all_filter_ids[i:i + CHUNK_SIZE] for i in range(0, len(all_filter_ids), CHUNK_SIZE)]
-                explosive_ids_str = "13241,13240,10646,23063,23000,19769,19784,19821,4054,4064,4068,1269282,1317268,1269270,1252554"
+                explosive_ids_str = "13241,23063,23000,19769,19784,19821,4054,4064,4068,1269282,1317268,1269270,1252554"
                 explosive_filter = f"type = 'damage' AND ability.id IN ({explosive_ids_str})"
 
                 chunk_filters = {}
