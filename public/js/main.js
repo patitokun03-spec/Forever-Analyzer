@@ -12,7 +12,7 @@ import {
     showWebhookForm, hideWebhookForm, saveWebhookProfile,
     sendToWebhookProfile, editWebhookProfile, deleteWebhookProfile, 
     enviarADiscord, closeDiscordModal 
-} from './ui/modals.js?v=3.4.3';
+} from './ui/modals.js?v=3.4.4';
 // Inactive / future module (Compare View) - cleanly deactivated per architecture audit:
 /*
 import { 

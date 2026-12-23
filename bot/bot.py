@@ -139,6 +139,18 @@ wcl_client = WCLClient(
 
 GOLD_COLOR = 0xD4AF37
 
+# Mostly Functional custom Peepo emojis (no standard Unicode emojis in bot output)
+PEEPO_LUPA = "<:lupapepo:1445035115523870781>"
+PEEPO_OK = "<:okpepo:1445035284835074200>"
+PEEPO_SAD = "<:sadpepo:1445035229331853404>"
+PEEPO_DUMB = "<:dumbpepo:1445035266237530296>"
+PEEPO_HMM = "<:hmmpepo:1445035147857498142>"
+
+EMOJI_LUPA = discord.PartialEmoji(name="lupapepo", id=1445035115523870781)
+EMOJI_OK = discord.PartialEmoji(name="okpepo", id=1445035284835074200)
+EMOJI_SAD = discord.PartialEmoji(name="sadpepo", id=1445035229331853404)
+EMOJI_HMM = discord.PartialEmoji(name="hmmpepo", id=1445035147857498142)
+
 
 def _format_fight_time(duration_ms: int) -> str:
     total_sec = max(0, int(duration_ms // 1000))
@@ -151,10 +163,10 @@ def build_report_embed(
     summary: Dict[str, Any],
     source_label: str = "Manual Audit",
 ) -> Tuple[discord.Embed, discord.ui.View]:
-    """Create a rich raid-audit Discord embed and link buttons for a cached report."""
+    """Create a rich raid-audit Discord embed and link buttons using Peepo emojis only."""
     report_url = f"{PUBLIC_BASE_URL}/report/{log_id}"
     wcl_url = f"https://forever.warcraftlogs.com/reports/{log_id}"
-    crest_url = f"{PUBLIC_BASE_URL}/images/forever_crest.jpg?v=3.4.3"
+    crest_url = f"{PUBLIC_BASE_URL}/images/forever_crest.jpg?v=3.4.4"
     is_demo = log_id.lower() == "demo"
 
     kills = int(summary.get("boss_kills") or 0)
@@ -171,15 +183,15 @@ def build_report_embed(
     span_ms = int(summary.get("raid_span_ms") or summary.get("duration_ms") or 0)
     dur_label = _format_duration(span_ms) if span_ms > 0 else "N/A"
 
-    link_line = f"🔗 [**Open Full Slacker Audit**]({report_url})"
+    link_line = f"[**Open Full Slacker Audit**]({report_url})"
     if not is_demo:
         link_line += f" · [**Warcraft Logs**]({wcl_url})"
 
     embed = discord.Embed(
-        title=f"⚔️ {summary.get('title') or f'Report {log_id}'}",
+        title=summary.get("title") or f"Report {log_id}",
         url=report_url,
         description=(
-            f"📍 **{zone}** · 👥 **{player_count} raiders** · ⏱️ **{dur_label}**\n"
+            f"**{zone}** · **{player_count} raiders** · **{dur_label}**\n"
             f"{link_line}"
         ),
         color=embed_color,
@@ -194,12 +206,14 @@ def build_report_embed(
 
     # 3-column summary row
     if kills > 0 and wipes == 0:
-        boss_val = f"**{kills}** kill{'s' if kills != 1 else ''}\nClean clear ✨"
-    elif kills > 0 or wipes > 0:
+        boss_val = f"{PEEPO_OK} **{kills}** kill{'s' if kills != 1 else ''}\nClean clear"
+    elif kills > 0 and wipes > 0:
         boss_val = f"**{kills}** kill{'s' if kills != 1 else ''}\n**{wipes}** wipe{'s' if wipes != 1 else ''}"
+    elif kills == 0 and wipes > 0:
+        boss_val = f"{PEEPO_SAD} **0** kills\n**{wipes}** wipe{'s' if wipes != 1 else ''}"
     else:
         boss_val = "Trash / No bosses"
-    embed.add_field(name="🏆 Boss Progress", value=boss_val, inline=True)
+    embed.add_field(name="Boss Progress", value=boss_val, inline=True)
 
     deaths = int(summary.get("total_deaths") or 0)
     kicks = int(summary.get("interrupt_count") or 0)
@@ -207,7 +221,7 @@ def build_report_embed(
     combat_val = f"**{deaths}** deaths · **{kicks}** kicks"
     if bres > 0:
         combat_val += f"\n**{bres}** battle res"
-    embed.add_field(name="💀 Deaths & Cuts", value=combat_val, inline=True)
+    embed.add_field(name="Deaths & Cuts", value=combat_val, inline=True)
 
     checked_gear = int(summary.get("checked_gear_players") or 0)
     missing_total = int(summary.get("missing_enchant_total") or 0)
@@ -215,10 +229,10 @@ def build_report_embed(
     if checked_gear == 0:
         ench_val = "No gear data"
     elif missing_total == 0:
-        ench_val = "✅ All core slots enchanted"
+        ench_val = f"{PEEPO_OK} All core slots enchanted"
     else:
-        ench_val = f"**{missing_total}** missing\n({missing_players} player{'s' if missing_players != 1 else ''})"
-    embed.add_field(name="🚨 Enchant Audit", value=ench_val, inline=True)
+        ench_val = f"{PEEPO_DUMB} **{missing_total}** missing\n({missing_players} player{'s' if missing_players != 1 else ''})"
+    embed.add_field(name="Enchant Audit", value=ench_val, inline=True)
 
     # Per-boss breakdown
     boss_encounters = summary.get("boss_encounters") or []
@@ -235,41 +249,42 @@ def build_report_embed(
                 if bwipes > 0:
                     meta_parts.append(f"{bwipes}w")
                 meta = f" *({' · '.join(meta_parts)})*" if meta_parts else ""
-                lines.append(f"✅ **{bname}**{meta}")
+                lines.append(f"{PEEPO_OK} **{bname}**{meta}")
             else:
-                lines.append(f"❌ **{bname}** *({bwipes}w)*")
+                lines.append(f"{PEEPO_SAD} **{bname}** *({bwipes}w)*")
         if len(boss_encounters) > 10:
             lines.append(f"*…and {len(boss_encounters) - 10} more encounters*")
         enc_text = "\n".join(lines)[:1000]
-        embed.add_field(name="📋 Encounters", value=enc_text, inline=False)
+        embed.add_field(name="Encounters", value=enc_text, inline=False)
 
     # Slacker Radar
     radar_lines: List[str] = []
     top_missing = summary.get("top_missing_enchants") or []
     if top_missing:
         missing_str = ", ".join(f"**{name}** ({cnt})" for name, cnt in top_missing)
-        radar_lines.append(f"🔧 **Missing Enchants:** {missing_str}")
+        radar_lines.append(f"{PEEPO_DUMB} **Missing Enchants:** {missing_str}")
     top_deaths = summary.get("top_deaths") or []
     if top_deaths:
         deaths_str = ", ".join(f"**{name}** (×{cnt})" for name, cnt in top_deaths)
-        radar_lines.append(f"⚰️ **Most Deaths:** {deaths_str}")
+        radar_lines.append(f"{PEEPO_SAD} **Most Deaths:** {deaths_str}")
     if radar_lines:
-        embed.add_field(name="🕵️ Slacker Radar", value="\n".join(radar_lines)[:1000], inline=False)
+        embed.add_field(name="Slacker Radar", value="\n".join(radar_lines)[:1000], inline=False)
 
     embed.set_footer(text=f"Forever Slacker Tracker · {source_label} · Report {log_id}")
 
     view = discord.ui.View()
     view.add_item(
         discord.ui.Button(
-            label="🔍 Open Slacker Tracker",
+            label="Open Slacker Tracker",
             url=report_url,
             style=discord.ButtonStyle.link,
+            emoji=EMOJI_LUPA,
         )
     )
     if not is_demo:
         view.add_item(
             discord.ui.Button(
-                label="📜 Warcraft Logs",
+                label="Warcraft Logs",
                 url=wcl_url,
                 style=discord.ButtonStyle.link,
             )
@@ -450,7 +465,7 @@ class ForeverBot(commands.Bot):
                 self.in_flight_logs.add(log_id)
                 try:
                     try:
-                        await message.add_reaction("⏳")
+                        await message.add_reaction(EMOJI_HMM)
                     except discord.HTTPException:
                         pass
 
@@ -464,16 +479,16 @@ class ForeverBot(commands.Bot):
 
                     try:
                         if self.user:
-                            await message.remove_reaction("⏳", self.user)
-                        await message.add_reaction("✅")
+                            await message.remove_reaction(EMOJI_HMM, self.user)
+                        await message.add_reaction(EMOJI_OK)
                     except discord.HTTPException:
                         pass
                 except Exception as exc:
                     logger.warning("Auto-analyze failed for %s: %s", log_id, exc)
                     try:
                         if self.user:
-                            await message.remove_reaction("⏳", self.user)
-                        await message.add_reaction("❌")
+                            await message.remove_reaction(EMOJI_HMM, self.user)
+                        await message.add_reaction(EMOJI_SAD)
                     except discord.HTTPException:
                         pass
                     await message.reply(

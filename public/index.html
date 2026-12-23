@@ -23,7 +23,7 @@ window.auditarLog = function() {
 </script>
 
     <!-- Master Application Script (Module) -->
-    <script type="module" src="/js/main.js?v=3.4.3"></script>
+    <script type="module" src="/js/main.js?v=3.4.4"></script>
 
     <!-- Google tag (gtag.js) -->
     <script async src="https://www.googletagmanager.com/gtag/js?id=G-7P3JK2357E"></script>
@@ -47,8 +47,11 @@ window.auditarLog = function() {
     <meta name="theme-color" content="#d4af37">
     <meta name="color-scheme" content="dark">
     <title>Forever Slacker Tracker · WoW Forever Raid Audit</title>
-    <link rel="stylesheet" href="/css/styles.css?v=3.4.3">
-    <link rel="icon" type="image/jpeg" href="/images/forever_crest.jpg?v=3.4.3">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/css/styles.css?v=3.4.4">
+    <link rel="icon" type="image/jpeg" href="/images/forever_crest.jpg?v=3.4.4">
 </head>
 
 <body>
@@ -57,8 +60,10 @@ window.auditarLog = function() {
     <div id="landingPage" class="landing-page">
         <div class="landing-content">
             <div class="logo-container">
-                <div class="forever-crest"><img src="/images/forever_crest.jpg?v=3.4.3" class="forever-crest-img" alt="Forever Slacker Tracker Emblem"></div>
-                <h1>FOREVER SLACKER TRACKER</h1>
+                <div class="fst-wordmark" aria-label="Forever Slacker Tracker">
+                    <h1 class="fst-monogram">FST</h1>
+                    <div class="fst-tagline">SLACKER TRACKER</div>
+                </div>
                 <p class="forever-subtitle">World of Warcraft: Forever · Combat & Raid Audit</p>
             </div>
             <div class="top-bar">
@@ -81,7 +86,7 @@ window.auditarLog = function() {
         <!-- LEFT SIDEBAR — FIGHTS -->
         <aside class="sidebar sidebar-left" id="sidebarLeft">
             <div class="sidebar-header">
-                <div class="sidebar-logo"><span class="sidebar-brand-infinity">∞</span> FOREVER SLACKER TRACKER</div>
+                <div class="sidebar-logo"><span class="sidebar-brand-fst">FST</span> <span class="sidebar-brand-sub">SLACKER TRACKER</span></div>
                 <div class="sidebar-report-id" id="reportInfo"></div>
                 <a href="#" class="sidebar-back" onclick="goBackToLanding(); return false;">← Change Report</a>
             </div>
@@ -98,7 +103,7 @@ window.auditarLog = function() {
         <!-- LOADING OVERLAY -->
         <div id="loadingOverlay" class="loading-overlay" style="display:none;">
             <div class="loading-content">
-                <div class="loading-crest"><img src="/images/forever_crest.jpg?v=3.4.3" class="loading-crest-img" alt="Loading..."></div>
+                <div class="loading-crest loading-wordmark">FST</div>
                 <div class="loading-text">ANALYZING COMBAT...</div>
                 <div class="loading-bar-track">
                     <div class="loading-bar-fill"></div>
