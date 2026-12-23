@@ -223,17 +223,6 @@ def build_report_embed(
         combat_val += f"\n**{bres}** battle res"
     embed.add_field(name="Deaths & Cuts", value=combat_val, inline=True)
 
-    checked_gear = int(summary.get("checked_gear_players") or 0)
-    missing_total = int(summary.get("missing_enchant_total") or 0)
-    missing_players = int(summary.get("players_missing_enchants") or 0)
-    if checked_gear == 0:
-        ench_val = "No gear data"
-    elif missing_total == 0:
-        ench_val = f"{PEEPO_OK} All core slots enchanted"
-    else:
-        ench_val = f"{PEEPO_DUMB} **{missing_total}** missing\n({missing_players} player{'s' if missing_players != 1 else ''})"
-    embed.add_field(name="Enchant Audit", value=ench_val, inline=True)
-
     # Per-boss breakdown
     boss_encounters = summary.get("boss_encounters") or []
     if boss_encounters:
@@ -257,14 +246,11 @@ def build_report_embed(
         enc_text = "\n".join(lines)[:1000]
         embed.add_field(name="Encounters", value=enc_text, inline=False)
 
-    # Slacker Radar
-    radar_lines: List[str] = []
+    # Alfombras (top deaths)
     top_deaths = summary.get("top_deaths") or []
     if top_deaths:
         deaths_str = ", ".join(f"**{name}** (×{cnt})" for name, cnt in top_deaths)
-        radar_lines.append(f"{PEEPO_SAD} **Most Deaths:** {deaths_str}")
-    if radar_lines:
-        embed.add_field(name="Slacker Radar", value="\n".join(radar_lines)[:1000], inline=False)
+        embed.add_field(name="Alfombras", value=f"{PEEPO_SAD} {deaths_str}"[:1000], inline=False)
 
     embed.set_footer(text=f"Forever Slacker Tracker · {source_label} · Report {log_id}")
 
