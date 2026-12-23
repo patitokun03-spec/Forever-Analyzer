@@ -3,8 +3,8 @@
 
 import { state } from '../state.js';
 import { formatDuration } from '../utils.js';
-import { processRaidDebuffsAndBuffs } from '../processor/raidDebuffTracker.js?v=3.4.4';
-import { renderRaidSupportHtml } from './raidSupportPanel.js?v=3.4.4';
+import { processRaidDebuffsAndBuffs } from '../processor/raidDebuffTracker.js?v=3.4.5';
+import { renderRaidSupportHtml } from './raidSupportPanel.js?v=3.4.5';
 
 window.switchCastsSubtab = function(tabName) {
     const personal = document.getElementById('cdPersonalSection');

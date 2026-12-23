@@ -497,6 +497,43 @@ class WCLClient:
         return reports if isinstance(reports, list) else []
 
 
+async def upload_combat_log(
+    session: "aiohttp.ClientSession",
+    internal_web_url: str,
+    file_bytes: bytes,
+    filename: str,
+    timeout_sec: int = 180,
+) -> Tuple[str, Dict[str, Any]]:
+    """Upload a raw WoWCombatLog .txt or .zip file to forever-web POST /api/upload-log."""
+    if aiohttp is None:
+        raise RuntimeError("aiohttp is required to upload combat logs.")
+
+    from urllib.parse import quote
+
+    url = f"{internal_web_url.rstrip('/')}/api/upload-log"
+    headers = {
+        "Content-Type": "application/octet-stream",
+        "X-Filename": quote(filename or "WoWCombatLog.txt"),
+    }
+    timeout = aiohttp.ClientTimeout(total=timeout_sec)
+
+    async with session.post(url, data=file_bytes, headers=headers, timeout=timeout) as resp:
+        try:
+            payload = await resp.json(content_type=None)
+        except Exception as exc:
+            raise RuntimeError(f"Invalid response from analyzer backend (HTTP {resp.status})") from exc
+
+        if resp.status >= 400 or payload.get("error"):
+            err_msg = payload.get("error") or f"HTTP {resp.status}"
+            raise RuntimeError(str(err_msg))
+
+        log_id = payload.get("logId")
+        if not log_id:
+            raise RuntimeError("Upload succeeded but server did not return a logId.")
+
+        return str(log_id), summarize_report(payload)
+
+
 async def prewarm_report(
     session: "aiohttp.ClientSession",
     internal_web_url: str,

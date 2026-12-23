@@ -8,12 +8,16 @@ import sys
 import json
 import time
 import sqlite3
+import tempfile
 import threading
 import urllib.request
 import urllib.parse
 from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
 
+import combatlog_parser
+
 PORT = int(os.environ.get("PORT", 3000))
+MAX_UPLOAD_BYTES = int(os.environ.get("MAX_UPLOAD_MB", "250")) * 1024 * 1024
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 PUBLIC_DIR = os.path.join(BASE_DIR, 'public')
 DB_PATH = os.environ.get("DB_PATH", os.path.join(BASE_DIR, 'forever.sqlite'))
@@ -268,6 +272,11 @@ class ForeverHandler(SimpleHTTPRequestHandler):
         parsed = urllib.parse.urlparse(self.path)
         path = parsed.path
 
+        # 0. API: Direct Combat Log Upload (.txt / .zip) — streamed to temp file to keep RAM low
+        if path == '/api/upload-log':
+            self.handle_upload_log()
+            return
+
         content_len = int(self.headers.get('Content-Length', 0))
         post_body = self.rfile.read(content_len) if content_len > 0 else b'{}'
         
@@ -297,6 +306,14 @@ class ForeverHandler(SimpleHTTPRequestHandler):
             if cached and not body.get('bypassCache'):
                 print(f"[Server] Cache HIT for {log_id}")
                 self.send_json_response(json.loads(cached))
+                return
+
+            # Local uploaded logs exist only in SQLite cache (never query WCL for them)
+            if log_id.startswith('local_'):
+                self.send_json_response(
+                    {"error": "Local report not found in cache. Please re-upload the .txt or .zip file."},
+                    status=404,
+                )
                 return
 
             # Check for WCL API credentials
@@ -443,6 +460,13 @@ class ForeverHandler(SimpleHTTPRequestHandler):
                 self.send_json_response(json.loads(cached_dps))
                 return
 
+            # Local uploaded logs compute DPS/HPS directly from cached local totals
+            if str(log_id).startswith('local_'):
+                result = self.compute_local_dps(str(log_id), str(player_id), fight_ids, start_time, end_time)
+                self.save_cached_log(cache_key, json.dumps(result))
+                self.send_json_response(result)
+                return
+
             # If log is demo or WCL credentials are not present, return a sensible default
             wcl_id = os.environ.get('WCL_CLIENT_ID')
             wcl_secret = os.environ.get('WCL_CLIENT_SECRET')
@@ -514,6 +538,109 @@ class ForeverHandler(SimpleHTTPRequestHandler):
                 return
 
         self.send_json_response({"error": "Not Found"}, status=404)
+
+    def compute_local_dps(self, log_id, player_id_str, fight_ids, start_time, end_time):
+        """Compute DPS or effective HPS from cached local combat log totals."""
+        raw_dps = self.get_cached_log(f"v2_local_dps_{log_id}")
+        raw_report = self.get_cached_log(f"v6_{log_id}")
+        if not raw_dps or not raw_report:
+            return {"dps": 0, "total": 0, "isHealing": False}
+
+        totals = json.loads(raw_dps).get("totals", {})
+        fights = json.loads(raw_report).get("data", {}).get("reportData", {}).get("report", {}).get("fights", [])
+
+        dmg_total = 0
+        heal_total = 0
+        duration_sec = 1.0
+
+        if fight_ids and isinstance(fight_ids, list) and len(fight_ids) > 0 and fight_ids[0] != 'all':
+            matching = [f for f in fights if f.get("id") in fight_ids or str(f.get("id")) in [str(x) for x in fight_ids]]
+            for f in matching:
+                pair = totals.get(str(f.get("id")), {}).get(player_id_str)
+                if pair:
+                    dmg_total += pair[0]
+                    heal_total += pair[1]
+            total_dur = sum(max(0, (f.get("endTime", 0) - f.get("startTime", 0))) for f in matching)
+            duration_sec = max(1.0, total_dur / 1000.0)
+        else:
+            pair = totals.get("overall", {}).get(player_id_str)
+            if pair:
+                dmg_total, heal_total = pair[0], pair[1]
+            if start_time is not None and end_time is not None and end_time > start_time:
+                duration_sec = max(1.0, (end_time - start_time) / 1000.0)
+            else:
+                total_dur = sum(max(0, (f.get("endTime", 0) - f.get("startTime", 0))) for f in fights)
+                duration_sec = max(1.0, total_dur / 1000.0)
+
+        if heal_total > dmg_total * 1.5:
+            return {"dps": round(heal_total / duration_sec), "total": heal_total, "isHealing": True}
+        return {"dps": round(dmg_total / duration_sec), "total": dmg_total, "isHealing": False}
+
+    def handle_upload_log(self):
+        """Stream an uploaded WoWCombatLog .txt or .zip file, parse it, and cache it as local_<hash>."""
+        content_len = int(self.headers.get('Content-Length', 0))
+        if content_len <= 0:
+            self.send_json_response({"error": "Empty upload body"}, status=400)
+            return
+        if content_len > MAX_UPLOAD_BYTES:
+            self.send_json_response(
+                {"error": f"Upload exceeds maximum limit ({MAX_UPLOAD_BYTES // (1024 * 1024)} MB)."},
+                status=413,
+            )
+            return
+
+        raw_name = self.headers.get('X-Filename', 'WoWCombatLog.txt')
+        filename = os.path.basename(urllib.parse.unquote(raw_name)).strip() or 'WoWCombatLog.txt'
+        suffix = '.zip' if filename.lower().endswith('.zip') else '.txt'
+
+        tmp_path = None
+        try:
+            fd, tmp_path = tempfile.mkstemp(prefix='forever_upload_', suffix=suffix)
+            remaining = content_len
+            with os.fdopen(fd, 'wb') as tmp_file:
+                while remaining > 0:
+                    chunk = self.rfile.read(min(1024 * 1024, remaining))
+                    if not chunk:
+                        break
+                    tmp_file.write(chunk)
+                    remaining -= len(chunk)
+
+            if remaining > 0:
+                self.send_json_response({"error": "Upload stream ended prematurely."}, status=400)
+                return
+
+            tracked_ids = set(get_wcl_filter_spell_ids())
+            explosive_ids = {13241, 23063, 23000, 19769, 19784, 19821, 4054, 4064, 4068, 1269282, 1317268, 1269270, 1252554}
+            log_id, report_payload, local_dps_payload, meta = combatlog_parser.parse_combat_log_file(
+                tmp_path,
+                filename=filename,
+                tracked_spell_ids=tracked_ids,
+                explosive_spell_ids=explosive_ids,
+            )
+
+            self.save_cached_log(f"v6_{log_id}", json.dumps(report_payload))
+            self.save_cached_log(f"v2_local_dps_{log_id}", json.dumps(local_dps_payload))
+            print(
+                f"[Server] Parsed local log {log_id} from '{meta['source_file']}' "
+                f"({meta['fights_count']} fights, {meta['players_count']} players, {meta['events_kept']} events)"
+            )
+            self.send_json_response({
+                "logId": log_id,
+                "url": f"/report/{log_id}",
+                "meta": meta,
+                "data": report_payload["data"],
+            })
+        except ValueError as e:
+            self.send_json_response({"error": str(e)}, status=400)
+        except Exception as e:
+            print(f"[Server] Upload parse error for '{filename}': {e}")
+            self.send_json_response({"error": f"Failed to parse combat log: {e}"}, status=500)
+        finally:
+            if tmp_path and os.path.exists(tmp_path):
+                try:
+                    os.unlink(tmp_path)
+                except OSError:
+                    pass
 
     def handle_get_classes(self):
         conn = get_db()

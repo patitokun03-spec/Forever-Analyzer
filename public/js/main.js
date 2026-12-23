@@ -3,7 +3,7 @@
 
 import { initGameData } from './gameData.js';
 import { state, resetStateForLanding } from './state.js';
-import { auditarLog, loadDemoLog } from './api.js';
+import { auditarLog, loadDemoLog, uploadLocalLogFile } from './api.js';
 import { renderMainContent, toggleAllViewFilter } from './ui/mainContent.js';
 
 import { 
@@ -12,7 +12,7 @@ import {
     showWebhookForm, hideWebhookForm, saveWebhookProfile,
     sendToWebhookProfile, editWebhookProfile, deleteWebhookProfile, 
     enviarADiscord, closeDiscordModal 
-} from './ui/modals.js?v=3.4.4';
+} from './ui/modals.js?v=3.4.5';
 // Inactive / future module (Compare View) - cleanly deactivated per architecture audit:
 /*
 import { 
@@ -207,6 +207,13 @@ window._realAuditarLog = auditarLog;
 window._realLoadDemoLog = loadDemoLog;
 window.auditarLog = auditarLog;
 window.loadDemoLog = loadDemoLog;
+window.triggerLocalLogUpload = function() {
+    const fileInput = document.getElementById('logFileInput');
+    if (fileInput) {
+        fileInput.value = '';
+        fileInput.click();
+    }
+};
 window.transitionToApp = transitionToApp;
 window.goBackToLanding = goBackToLanding;
 window.selectFight = selectFight;
@@ -337,6 +344,14 @@ async function init() {
             auditarLog();
         }
     });
+
+    const logFileInput = document.getElementById('logFileInput');
+    if (logFileInput) {
+        logFileInput.addEventListener('change', function (event) {
+            const file = event.target.files && event.target.files[0];
+            if (file) uploadLocalLogFile(file);
+        });
+    }
 
     document.addEventListener('keydown', function (event) {
         if (event.key === 'Escape') {

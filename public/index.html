@@ -23,7 +23,7 @@ window.auditarLog = function() {
 </script>
 
     <!-- Master Application Script (Module) -->
-    <script type="module" src="/js/main.js?v=3.4.4"></script>
+    <script type="module" src="/js/main.js?v=3.4.5"></script>
 
     <!-- Google tag (gtag.js) -->
     <script async src="https://www.googletagmanager.com/gtag/js?id=G-7P3JK2357E"></script>
@@ -50,8 +50,8 @@ window.auditarLog = function() {
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="/css/styles.css?v=3.4.4">
-    <link rel="icon" type="image/jpeg" href="/images/forever_crest.jpg?v=3.4.4">
+    <link rel="stylesheet" href="/css/styles.css?v=3.4.5">
+    <link rel="icon" type="image/jpeg" href="/images/forever_crest.jpg?v=3.4.5">
 </head>
 
 <body>
@@ -70,6 +70,8 @@ window.auditarLog = function() {
                 <input type="text" id="logInput" placeholder="Paste Warcraft Logs URL or Report ID..." autocomplete="off"
                     spellcheck="false" data-lpignore="true">
                 <button onclick="auditarLog()" class="audit-btn">ANALYZE LOG</button>
+                <input type="file" id="logFileInput" accept=".txt,.zip" style="display:none;">
+                <button type="button" onclick="triggerLocalLogUpload()" class="upload-btn" title="Parse a local WoWCombatLog .txt or .zip directly">UPLOAD .TXT / .ZIP</button>
             </div>
 
             <div id="landingStatus" class="landing-status"></div>

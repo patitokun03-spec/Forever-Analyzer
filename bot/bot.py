@@ -25,6 +25,7 @@ from wcl_watcher import (
     mark_report_seen,
     poll_new_reports,
     prewarm_report,
+    upload_combat_log,
 )
 
 # Load .env from current directory or parent repo root (never overrides existing env vars)
@@ -166,8 +167,10 @@ def build_report_embed(
     """Create a rich raid-audit Discord embed and link buttons using Peepo emojis only."""
     report_url = f"{PUBLIC_BASE_URL}/report/{log_id}"
     wcl_url = f"https://forever.warcraftlogs.com/reports/{log_id}"
-    crest_url = f"{PUBLIC_BASE_URL}/images/forever_crest.jpg?v=3.4.4"
+    crest_url = f"{PUBLIC_BASE_URL}/images/forever_crest.jpg?v=3.4.5"
     is_demo = log_id.lower() == "demo"
+    is_local = log_id.startswith("local_")
+    hide_wcl = is_demo or is_local
 
     kills = int(summary.get("boss_kills") or 0)
     wipes = int(summary.get("boss_wipes") or 0)
@@ -184,7 +187,7 @@ def build_report_embed(
     dur_label = _format_duration(span_ms) if span_ms > 0 else "N/A"
 
     link_line = f"[**Open Full Slacker Audit**]({report_url})"
-    if not is_demo:
+    if not hide_wcl:
         link_line += f" · [**Warcraft Logs**]({wcl_url})"
 
     embed = discord.Embed(
@@ -263,7 +266,7 @@ def build_report_embed(
             emoji=EMOJI_LUPA,
         )
     )
-    if not is_demo:
+    if not hide_wcl:
         view.add_item(
             discord.ui.Button(
                 label="Warcraft Logs",
@@ -483,12 +486,43 @@ class ForeverBot(commands.Bot):
 
         log_files = _get_log_attachments(message)
         if log_files:
-            names = ", ".join(f"`{a.filename}`" for a in log_files[:3])
-            await message.reply(
-                f"Detected combat log file(s) {names}. "
-                "Direct `.txt`/`.zip` parsing is coming in **Phase 2** — for now, paste a **Warcraft Logs URL**.",
-                mention_author=False,
-            )
+            att = log_files[0]
+            try:
+                try:
+                    await message.add_reaction(EMOJI_HMM)
+                except discord.HTTPException:
+                    pass
+                file_bytes = await att.read()
+                log_id, summary = await upload_combat_log(
+                    self.http_session,
+                    INTERNAL_WEB_URL,
+                    file_bytes,
+                    att.filename,
+                )
+                embed, view = build_report_embed(
+                    log_id,
+                    summary,
+                    source_label=f"Local Upload by {message.author.display_name}",
+                )
+                await message.reply(embed=embed, view=view, mention_author=False)
+                try:
+                    if self.user:
+                        await message.remove_reaction(EMOJI_HMM, self.user)
+                    await message.add_reaction(EMOJI_OK)
+                except discord.HTTPException:
+                    pass
+            except Exception as exc:
+                logger.warning("Local log upload failed for %s: %s", att.filename, exc)
+                try:
+                    if self.user:
+                        await message.remove_reaction(EMOJI_HMM, self.user)
+                    await message.add_reaction(EMOJI_SAD)
+                except discord.HTTPException:
+                    pass
+                await message.reply(
+                    f"Could not parse `{att.filename}`: {exc}",
+                    mention_author=False,
+                )
 
 
 def register_commands(bot: ForeverBot) -> None:
@@ -564,6 +598,45 @@ def register_commands(bot: ForeverBot) -> None:
         embed.add_field(name="Public URL", value=PUBLIC_BASE_URL, inline=False)
         await interaction.response.send_message(embed=embed, ephemeral=True)
 
+    @bot.tree.command(
+        name="upload",
+        description="Upload and analyze a WoWCombatLog .txt or .zip directly without Warcraft Logs",
+    )
+    @app_commands.describe(file="WoWCombatLog .txt or .zip archive")
+    async def upload_command(
+        interaction: discord.Interaction,
+        file: discord.Attachment,
+    ) -> None:
+        if not file.filename.lower().endswith((".txt", ".zip")):
+            await interaction.response.send_message(
+                "Please attach a `.txt` or `.zip` WoW combat log file.",
+                ephemeral=True,
+            )
+            return
+
+        await interaction.response.defer(thinking=True)
+        if bot.http_session is None:
+            await interaction.followup.send("Bot HTTP session is not ready yet. Please try again shortly.")
+            return
+
+        try:
+            file_bytes = await file.read()
+            log_id, summary = await upload_combat_log(
+                bot.http_session,
+                INTERNAL_WEB_URL,
+                file_bytes,
+                file.filename,
+            )
+            embed, view = build_report_embed(
+                log_id,
+                summary,
+                source_label=f"Local Upload by {interaction.user.display_name}",
+            )
+            await interaction.followup.send(embed=embed, view=view)
+        except Exception as exc:
+            logger.warning("/upload failed for %s: %s", file.filename, exc)
+            await interaction.followup.send(f"Failed to parse `{file.filename}`: {exc}")
+
     @bot.tree.context_menu(name="Analyze in Slacker Tracker")
     async def analyze_message_context(
         interaction: discord.Interaction,
@@ -573,12 +646,28 @@ def register_commands(bot: ForeverBot) -> None:
         if not codes:
             log_files = _get_log_attachments(message)
             if log_files:
-                names = ", ".join(f"`{a.filename}`" for a in log_files[:3])
-                await interaction.response.send_message(
-                    f"Detected combat log file(s) {names}.\n"
-                    "Direct `.txt`/`.zip` parsing is coming in **Phase 2** — for now, share a **Warcraft Logs URL**.",
-                    ephemeral=True,
-                )
+                att = log_files[0]
+                await interaction.response.defer(thinking=True)
+                if bot.http_session is None:
+                    await interaction.followup.send("Bot HTTP session is not ready yet. Please try again shortly.")
+                    return
+                try:
+                    file_bytes = await att.read()
+                    log_id, summary = await upload_combat_log(
+                        bot.http_session,
+                        INTERNAL_WEB_URL,
+                        file_bytes,
+                        att.filename,
+                    )
+                    embed, view = build_report_embed(
+                        log_id,
+                        summary,
+                        source_label=f"Local Upload by {interaction.user.display_name}",
+                    )
+                    await interaction.followup.send(embed=embed, view=view)
+                except Exception as exc:
+                    logger.warning("Context menu upload failed for %s: %s", att.filename, exc)
+                    await interaction.followup.send(f"Failed to parse `{att.filename}`: {exc}")
                 return
             await interaction.response.send_message(
                 "No Warcraft Logs URL or combat log file found in that message.",

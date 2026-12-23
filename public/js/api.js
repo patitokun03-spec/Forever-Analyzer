@@ -12,6 +12,35 @@ export async function loadDemoLog() {
     return auditarLog();
 }
 
+export async function uploadLocalLogFile(file) {
+    if (!file) return;
+    const statusEl = document.getElementById('landingStatus');
+    const loadingOverlay = document.getElementById('loadingOverlay');
+    if (statusEl) statusEl.innerHTML = `<span style="color:#d4af37;">Parsing ${file.name}...</span>`;
+    if (loadingOverlay) loadingOverlay.style.display = 'flex';
+
+    try {
+        const resp = await fetch('/api/upload-log', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/octet-stream',
+                'X-Filename': encodeURIComponent(file.name),
+            },
+            body: file,
+        });
+        const res = await resp.json();
+        if (!resp.ok || res.error) {
+            throw new Error(res.error || `HTTP ${resp.status}`);
+        }
+        const input = document.getElementById('logInput');
+        if (input) input.value = res.logId;
+        await auditarLog();
+    } catch (e) {
+        if (loadingOverlay) loadingOverlay.style.display = 'none';
+        if (statusEl) statusEl.innerHTML = `<span style="color:#e74c3c;">Upload Error: ${e.message}</span>`;
+    }
+}
+
 export async function auditarLog() {
     const rawInput = document.getElementById('logInput').value.trim();
     const logId = parseLogId(rawInput) || (rawInput.toLowerCase() === 'demo' ? 'demo' : '');

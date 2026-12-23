@@ -282,6 +282,27 @@ h1 {
     font-size: 1.05rem;
 }
 
+.upload-btn {
+    background: rgba(20, 26, 42, 0.85);
+    color: var(--gold-primary);
+    border: 1px solid rgba(212, 175, 55, 0.55);
+    font-size: 0.9rem;
+    text-transform: uppercase;
+    letter-spacing: 0.8px;
+    font-weight: 800;
+    padding: 0 18px;
+    border-radius: 6px;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: all 0.2s ease;
+}
+
+.upload-btn:hover {
+    background: rgba(212, 175, 55, 0.16);
+    border-color: var(--gold-primary);
+    box-shadow: 0 0 14px rgba(245, 197, 66, 0.25);
+}
+
 .audit-btn {
     background: var(--gold-gradient);
     color: #0b0e14;
@@ -1971,6 +1992,7 @@ div.wowhead-tooltip .iconmedium {
     .top-bar { flex-direction: column; padding: 0.8rem; }
     .top-bar input { width: 100%; font-size: 0.95rem; }
     .audit-btn { width: 100%; }
+    .upload-btn { width: 100%; }
 
     .app-layout.visible { flex-direction: column; height: auto; }
     .sidebar-left, .sidebar-right {
