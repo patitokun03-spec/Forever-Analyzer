@@ -259,10 +259,6 @@ def build_report_embed(
 
     # Slacker Radar
     radar_lines: List[str] = []
-    top_missing = summary.get("top_missing_enchants") or []
-    if top_missing:
-        missing_str = ", ".join(f"**{name}** ({cnt})" for name, cnt in top_missing)
-        radar_lines.append(f"{PEEPO_DUMB} **Missing Enchants:** {missing_str}")
     top_deaths = summary.get("top_deaths") or []
     if top_deaths:
         deaths_str = ", ".join(f"**{name}** (×{cnt})" for name, cnt in top_deaths)
